@@ -80,7 +80,6 @@ const History = () => {
       const response = await api.get('/api/content/history')
       console.log('History response:', response.data)
       
-      // Handle the response structure: { content: [...], message: "...", total: ... }
       const historyData = Array.isArray(response.data) 
         ? response.data 
         : Array.isArray(response.data.content)
@@ -89,7 +88,6 @@ const History = () => {
       
       console.log('Parsed history data:', historyData)
       
-      // Log first item to debug structure
       if (historyData.length > 0) {
         console.log('First history item:', historyData[0])
         console.log('Item keys:', Object.keys(historyData[0]))
@@ -99,7 +97,7 @@ const History = () => {
     } catch (error) {
       console.error('Failed to fetch history:', error)
       toast.error('Failed to load history')
-      setHistory([]) // Set empty array on error
+      setHistory([])
     } finally {
       setLoading(false)
     }
@@ -171,7 +169,6 @@ ${item.metrics}
   }
 
   const filteredHistory = Array.isArray(history) ? history.filter(item => {
-    // Determine if item is a campaign by checking for campaign-specific fields
     const isCampaign = item.campaign_name || item.flowchart || item.strategy
     const itemType = isCampaign ? 'campaign' : 'content'
     
@@ -213,7 +210,7 @@ ${item.metrics}
 
   return (
     <DashboardLayout>
-      <div className="max-w-6xl mx-auto">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: 10 }}
@@ -293,19 +290,19 @@ ${item.metrics}
                   className="card hover:shadow-lg transition-shadow"
                 >
                   {/* Header */}
-                  <div className="flex items-start justify-between mb-4">
-                    <div className="flex items-start gap-4 flex-1">
+                  <div className="flex items-start justify-between gap-4 mb-4">
+                    <div className="flex items-start gap-4 flex-1 min-w-0">
                       <div className="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-primary-50 text-primary-900 flex-shrink-0">
                         <Icon className="w-5 h-5" />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <h3 className="text-lg font-semibold text-primary-900 mb-1">
+                        <h3 className="text-lg font-semibold text-primary-900 mb-1 truncate">
                           {getItemTitle(item)}
                         </h3>
-                        <p className="text-sm text-primary-600 mb-2 line-clamp-2">
+                        <p className="text-sm text-primary-600 mb-2 line-clamp-2 break-words">
                           {getItemSubtitle(item)}
                         </p>
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-3 flex-wrap">
                           <span className="inline-flex items-center px-2 py-1 text-xs font-medium bg-primary-100 text-primary-700 rounded-full">
                             {isCampaign ? '📊 Campaign' : '📝 Content'}
                           </span>
@@ -361,22 +358,22 @@ ${item.metrics}
                         <div className="space-y-6">
                           {/* Overview */}
                           {item.overview && (
-                            <div>
+                            <div className="overflow-hidden">
                               <h4 className="font-semibold text-primary-900 mb-2">Overview</h4>
-                              <p className="text-sm text-primary-700">{item.overview}</p>
+                              <p className="text-sm text-primary-700 break-words">{item.overview}</p>
                             </div>
                           )}
 
                           {/* Flowchart */}
                           {item.flowchart && (
-                            <div>
+                            <div className="overflow-hidden">
                               <h4 className="font-semibold text-primary-900 mb-3">Campaign Flow</h4>
-                              <div className="bg-primary-50/50 rounded-lg p-6 overflow-x-auto">
+                              <div className="bg-primary-50/50 rounded-lg p-4 sm:p-6 overflow-x-auto">
                                 <div 
                                   ref={el => {
                                     if (el) mermaidRefs.current[item._id] = el
                                   }}
-                                  className="flex justify-center"
+                                  className="flex justify-center min-w-max"
                                   style={{ minHeight: '200px' }}
                                 />
                               </div>
@@ -386,17 +383,17 @@ ${item.metrics}
                           {/* Strategy & Timeline in Grid */}
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             {item.strategy && (
-                              <div>
+                              <div className="overflow-hidden">
                                 <h4 className="font-semibold text-primary-900 mb-2">Strategy</h4>
-                                <div className="prose prose-sm max-w-none">
+                                <div className="prose prose-sm max-w-none overflow-x-auto">
                                   <MarkdownRenderer content={item.strategy} />
                                 </div>
                               </div>
                             )}
                             {item.timeline && (
-                              <div>
+                              <div className="overflow-hidden">
                                 <h4 className="font-semibold text-primary-900 mb-2">Timeline</h4>
-                                <div className="prose prose-sm max-w-none">
+                                <div className="prose prose-sm max-w-none overflow-x-auto">
                                   <MarkdownRenderer content={item.timeline} />
                                 </div>
                               </div>
@@ -407,17 +404,17 @@ ${item.metrics}
                           {(item.touchpoints || item.content_assets) && (
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                               {item.touchpoints && (
-                                <div>
+                                <div className="overflow-hidden">
                                   <h4 className="font-semibold text-primary-900 mb-2">Key Touchpoints</h4>
-                                  <div className="prose prose-sm max-w-none">
+                                  <div className="prose prose-sm max-w-none overflow-x-auto">
                                     <MarkdownRenderer content={item.touchpoints} />
                                   </div>
                                 </div>
                               )}
                               {item.content_assets && (
-                                <div>
+                                <div className="overflow-hidden">
                                   <h4 className="font-semibold text-primary-900 mb-2">Content Assets</h4>
-                                  <div className="prose prose-sm max-w-none">
+                                  <div className="prose prose-sm max-w-none overflow-x-auto">
                                     <MarkdownRenderer content={item.content_assets} />
                                   </div>
                                 </div>
@@ -427,16 +424,16 @@ ${item.metrics}
 
                           {/* Metrics */}
                           {item.metrics && (
-                            <div>
+                            <div className="overflow-hidden">
                               <h4 className="font-semibold text-primary-900 mb-2">Success Metrics</h4>
-                              <div className="prose prose-sm max-w-none">
+                              <div className="prose prose-sm max-w-none overflow-x-auto">
                                 <MarkdownRenderer content={item.metrics} />
                               </div>
                             </div>
                           )}
                         </div>
                       ) : (
-                        <div className="prose prose-sm max-w-none">
+                        <div className="prose prose-sm max-w-none overflow-x-auto">
                           <MarkdownRenderer content={item.content || 'No content available'} />
                         </div>
                       )}

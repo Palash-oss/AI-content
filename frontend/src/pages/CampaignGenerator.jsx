@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import DashboardLayout from '../components/DashboardLayout'
 import { motion } from 'framer-motion'
-import { Sparkles, Copy, Download, Workflow, ZoomIn, ZoomOut, Save } from 'lucide-react'
+import { Sparkles, Copy, Download, Workflow, ZoomIn, ZoomOut, Save, Image as ImageIcon, RefreshCw } from 'lucide-react'
 import toast from 'react-hot-toast'
 import api from '../services/api'
 import mermaid from 'mermaid'
@@ -34,8 +34,10 @@ mermaid.initialize({
 
 const CampaignGenerator = () => {
   const [loading, setLoading] = useState(false)
+  const [visualsLoading, setVisualsLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [campaignData, setCampaignData] = useState(null)
+  const [visualAssets, setVisualAssets] = useState(null)
   const [prompt, setPrompt] = useState('')
   const [zoomLevel, setZoomLevel] = useState(1)
   const [isSaved, setIsSaved] = useState(false)
@@ -128,20 +130,51 @@ const CampaignGenerator = () => {
     }
 
     setLoading(true)
-    setIsSaved(false) // Reset saved state when generating new campaign
+    setIsSaved(false)
     try {
       const response = await api.post('/api/campaigns/generate', { prompt })
       setCampaignData(response.data)
       toast.success('Campaign generated successfully!')
       setZoomLevel(0.8)
-      setIsSaved(true) // Auto-save on generation
-      toast.success('Campaign saved to history!')
+      setIsSaved(true)
     } catch (error) {
       console.error('Campaign generation error:', error)
       toast.error(error.response?.data?.detail || 'Failed to generate campaign')
     } finally {
       setLoading(false)
     }
+  }
+
+  const handleGenerateVisuals = async () => {
+    if (!campaignData) {
+      toast.error('Generate campaign first')
+      return
+    }
+
+    setVisualsLoading(true)
+    try {
+      const response = await api.post('/api/images/generate-campaign-visuals', {
+        campaign_brief: prompt,
+        campaign_name: campaignData.campaign_name,
+        brand_tone: 'professional',
+        target_audience: 'general audience',
+        num_images: 9,
+        aspect_ratio: '1:1'
+      })
+      
+      setVisualAssets(response.data)
+      toast.success(`Generated ${response.data.total_images} visual assets!`)
+    } catch (error) {
+      console.error('Visual generation error:', error)
+      toast.error('Failed to generate visual assets')
+    } finally {
+      setVisualsLoading(false)
+    }
+  }
+
+  const handleRegenerateAsset = async (assetType, index) => {
+    toast.info('Regenerating asset...')
+    // Implement regeneration logic
   }
 
   const handleSave = async () => {
@@ -328,7 +361,7 @@ ${campaignData.metrics}
           </div>
         </motion.div>
 
-        {/* Output Section - Full Width */}
+        {/* Output Section */}
         {loading ? (
           <motion.div
             initial={{ opacity: 0 }}
@@ -348,36 +381,141 @@ ${campaignData.metrics}
             transition={{ duration: 0.5 }}
             className="space-y-8"
           >
-            {/* Action Buttons with Save */}
-            <div className="flex justify-end gap-3">
+            {/* Action Buttons */}
+            <div className="flex justify-between items-center">
               <button
-                onClick={handleSave}
-                disabled={saving || isSaved}
-                className={`inline-flex items-center px-6 py-3 text-sm font-medium rounded-lg transition-colors shadow-sm ${
-                  isSaved 
-                    ? 'bg-green-50 text-green-700 border border-green-200 cursor-default'
-                    : 'bg-primary-900 hover:bg-primary-800 text-white'
-                } disabled:opacity-50 disabled:cursor-not-allowed`}
-                title={isSaved ? "Already saved to history" : "Save to history"}
+                onClick={handleGenerateVisuals}
+                disabled={visualsLoading}
+                className="inline-flex items-center px-6 py-3 text-sm font-medium bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-lg transition-all shadow-lg disabled:opacity-50"
               >
-                <Save className="w-4 h-4 mr-2" />
-                {saving ? 'Saving...' : isSaved ? 'Saved ✓' : 'Save to History'}
+                {visualsLoading ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2"></div>
+                    Generating Visuals...
+                  </>
+                ) : (
+                  <>
+                    <ImageIcon className="w-4 h-4 mr-2" />
+                    Generate Visual Assets
+                  </>
+                )}
               </button>
-              <button
-                onClick={() => handleCopy(JSON.stringify(campaignData, null, 2))}
-                className="inline-flex items-center px-6 py-3 text-sm font-medium bg-white border border-primary-200 hover:bg-primary-50 text-primary-900 rounded-lg transition-colors shadow-sm"
-              >
-                <Copy className="w-4 h-4 mr-2" />
-                Copy
-              </button>
-              <button
-                onClick={handleDownload}
-                className="inline-flex items-center px-6 py-3 text-sm font-medium bg-white border border-primary-200 hover:bg-primary-50 text-primary-900 rounded-lg transition-colors shadow-sm"
-              >
-                <Download className="w-4 h-4 mr-2" />
-                Download
-              </button>
+
+              <div className="flex gap-3">
+                <button
+                  onClick={handleSave}
+                  disabled={saving || isSaved}
+                  className={`inline-flex items-center px-6 py-3 text-sm font-medium rounded-lg transition-colors shadow-sm ${
+                    isSaved 
+                      ? 'bg-green-50 text-green-700 border border-green-200'
+                      : 'bg-primary-900 hover:bg-primary-800 text-white'
+                  }`}
+                >
+                  <Save className="w-4 h-4 mr-2" />
+                  {saving ? 'Saving...' : isSaved ? 'Saved ✓' : 'Save'}
+                </button>
+                <button onClick={() => handleCopy(JSON.stringify(campaignData, null, 2))} className="btn-secondary">
+                  <Copy className="w-4 h-4 mr-2" />
+                  Copy
+                </button>
+                <button onClick={handleDownload} className="btn-secondary">
+                  <Download className="w-4 h-4 mr-2" />
+                  Download
+                </button>
+              </div>
             </div>
+
+            {/* Visual Assets Section */}
+            {visualAssets && (
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="card p-8"
+              >
+                <h3 className="text-2xl font-semibold text-primary-900 mb-6">Visual Identity</h3>
+                
+                {/* Mood Board */}
+                <div className="mb-8">
+                  <h4 className="text-lg font-semibold text-primary-900 mb-4">Mood Board</h4>
+                  <div className="grid grid-cols-2 gap-4">
+                    {visualAssets.mood_board.map((asset, index) => (
+                      <div key={index} className="relative group">
+                        <div className="aspect-square bg-gradient-to-br from-purple-100 to-pink-100 rounded-lg flex items-center justify-center">
+                          <ImageIcon className="w-16 h-16 text-primary-400" />
+                        </div>
+                        <button
+                          onClick={() => handleRegenerateAsset('mood_board', index)}
+                          className="absolute top-2 right-2 p-2 bg-white rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity"
+                        >
+                          <RefreshCw className="w-4 h-4" />
+                        </button>
+                        <p className="text-xs text-primary-500 mt-2 line-clamp-2">{asset.prompt.substring(0, 100)}...</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Hero Images */}
+                <div className="mb-8">
+                  <h4 className="text-lg font-semibold text-primary-900 mb-4">Hero Images</h4>
+                  <div className="grid grid-cols-2 gap-4">
+                    {visualAssets.hero_images.map((asset, index) => (
+                      <div key={index} className="relative group">
+                        <div className="aspect-video bg-gradient-to-br from-blue-100 to-indigo-100 rounded-lg flex items-center justify-center">
+                          <ImageIcon className="w-16 h-16 text-primary-400" />
+                        </div>
+                        <button
+                          onClick={() => handleRegenerateAsset('hero', index)}
+                          className="absolute top-2 right-2 p-2 bg-white rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity"
+                        >
+                          <RefreshCw className="w-4 h-4" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Social Assets */}
+                <div className="mb-8">
+                  <h4 className="text-lg font-semibold text-primary-900 mb-4">Social Media Posts</h4>
+                  <div className="grid grid-cols-3 gap-4">
+                    {visualAssets.social_assets.map((asset, index) => (
+                      <div key={index} className="relative group">
+                        <div className="aspect-square bg-gradient-to-br from-green-100 to-teal-100 rounded-lg flex items-center justify-center">
+                          <ImageIcon className="w-12 h-12 text-primary-400" />
+                        </div>
+                        <button
+                          onClick={() => handleRegenerateAsset('social', index)}
+                          className="absolute top-2 right-2 p-2 bg-white rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity"
+                        >
+                          <RefreshCw className="w-4 h-4" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Story Assets */}
+                <div>
+                  <h4 className="text-lg font-semibold text-primary-900 mb-4">Story Format</h4>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    {visualAssets.story_assets.map((asset, index) => (
+                      <div key={index} className="relative group">
+                        <div className="aspect-[9/16] bg-gradient-to-br from-orange-100 to-red-100 rounded-lg flex items-center justify-center">
+                          <ImageIcon className="w-10 h-10 text-primary-400" />
+                        </div>
+                        <button
+                          onClick={() => handleRegenerateAsset('story', index)}
+                          className="absolute top-2 right-2 p-2 bg-white rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity"
+                        >
+                          <RefreshCw className="w-4 h-4" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </motion.div>
+            )}
 
             {/* Campaign Overview - Hero Section */}
             <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary-900 via-primary-800 to-primary-900 p-12 text-white shadow-xl">

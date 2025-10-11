@@ -1,46 +1,50 @@
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
-import certifi
+from dotenv import load_dotenv
+
+load_dotenv()
 
 print("🔄 Initializing MongoDB client...")
 
-# MongoDB connection with SSL configuration
-try:
-    mongodb_uri = os.getenv("MONGODB_URI")
-    
-    # Create client with SSL certificate and timeout settings
-    client = AsyncIOMotorClient(
-        mongodb_uri,
-        tlsCAFile=certifi.where(),
-        serverSelectionTimeoutMS=5000,
-        connectTimeoutMS=10000,
-        socketTimeoutMS=10000,
-    )
-    
-    db = client.contentai
-    
-    # Test connection
-    async def test_connection():
-        try:
-            await client.admin.command('ping')
-            print("✅ MongoDB Atlas connected successfully")
-            print(f"   Database: contentai")
-            print(f"   Collections: content, brand_voice, templates")
-            return True
-        except Exception as e:
-            print(f"❌ MongoDB connection failed: {e}")
-            print(f"   URI: {mongodb_uri[:50]}...")  # Print partial URI for debugging
-            return False
-    
-except Exception as e:
-    print(f"❌ Failed to initialize MongoDB client: {e}")
-    raise e
+# MongoDB connection
+MONGODB_URI = os.getenv("MONGODB_URI")
+client = None
+db = None
 
 # Collections
-content_collection = db.content
-brand_voice_collection = db.brand_voice
-templates_collection = db.templates
+users_collection = None
+content_collection = None
+templates_collection = None
+brand_collection = None
 
-async def get_database():
-    """Dependency for database access"""
-    return db
+async def connect_to_mongo():
+    """Connect to MongoDB"""
+    global client, db, users_collection, content_collection, templates_collection, brand_collection
+    
+    try:
+        print(f"🔗 Connecting to MongoDB...")
+        client = AsyncIOMotorClient(MONGODB_URI)
+        
+        # Test connection
+        await client.admin.command('ping')
+        
+        db = client.contentai
+        users_collection = db.users
+        content_collection = db.content
+        templates_collection = db.templates
+        brand_collection = db.brand_voices
+        
+        print("✅ MongoDB connected successfully!")
+        print(f"📊 Database: contentai")
+        
+    except Exception as e:
+        print(f"❌ MongoDB connection failed: {e}")
+        raise
+
+async def close_mongo_connection():
+    """Close MongoDB connection"""
+    global client
+    
+    if client:
+        client.close()
+        print("👋 MongoDB connection closed")

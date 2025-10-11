@@ -12,9 +12,11 @@ import ContentGenerator from './pages/ContentGenerator'
 import BrandVoice from './pages/BrandVoice'
 import History from './pages/History'
 import CampaignGenerator from './pages/CampaignGenerator'
+import GenerateImage from './pages/GenerateImage'
 import EventsSponsorship from './pages/EventsSponsorship'
 import MarketResearch from './pages/MarketResearch'
 import InfluencerOutreach from './pages/InfluencerOutreach'
+import GenerateImage from './pages/GenerateImage'
 
 // Protected Route Component
 const ProtectedRoute = ({ children }) => {
@@ -92,6 +94,9 @@ function App() {
           <Route path="/influencer-outreach" element={
             <ProtectedRoute>
               <InfluencerOutreach />
+          <Route path="/generate-image" element={
+            <ProtectedRoute>
+              <GenerateImage />
             </ProtectedRoute>
           } />
         </Routes>
