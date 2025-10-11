@@ -1,7 +1,11 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import DashboardLayout from '../components/DashboardLayout'
+<<<<<<< Updated upstream
 import { contentAPI } from '../services/api'
+=======
+import TrendingSongs from '../components/TrendingSongs'
+>>>>>>> Stashed changes
 import toast from 'react-hot-toast'
 import MarkdownRenderer from '../components/MarkdownRenderer'
 import { motion } from 'framer-motion'
@@ -11,6 +15,7 @@ const ContentGenerator = () => {
   const { templateId } = useParams()
   const navigate = useNavigate()
   const [loading, setLoading] = useState(false)
+<<<<<<< Updated upstream
   const [generatedContent, setGeneratedContent] = useState('')
   const [formData, setFormData] = useState({
     template: templateId || 'blog',
@@ -181,6 +186,10 @@ const ContentGenerator = () => {
     'professional', 'casual', 'friendly', 'authoritative', 
     'enthusiastic', 'empathetic', 'humorous', 'inspirational'
   ]
+=======
+  const [showTrendingSongs, setShowTrendingSongs] = useState(false)
+  const [selectedSongs, setSelectedSongs] = useState([])
+>>>>>>> Stashed changes
 
   useEffect(() => {
     if (templateId) {
@@ -188,12 +197,50 @@ const ContentGenerator = () => {
     }
   }, [templateId])
 
+<<<<<<< Updated upstream
   const handleGenerate = async (e) => {
     e.preventDefault()
     
     if (!formData.topic) {
       toast.error('Please fill in all required fields')
       return
+=======
+  const fetchTemplate = async () => {
+    try {
+      const response = await templatesAPI.getById(templateId)
+      setTemplate(response.data.template)
+    } catch (error) {
+      toast.error('Failed to load template')
+    }
+  }
+
+  const handleInputChange = (fieldName, value) => {
+    setFormData(prev => ({ ...prev, [fieldName]: value }))
+    
+    // Toggle trending songs visibility for social_media template
+    if (fieldName === 'includeTrendingSongs' && templateId === 'social_media') {
+      setShowTrendingSongs(value)
+      if (!value) {
+        setSelectedSongs([])
+        setFormData(prev => ({ ...prev, selectedSongs: '' }))
+      }
+    }
+  }
+
+  const handleSongsSelected = (songs) => {
+    setSelectedSongs(songs)
+    setFormData(prev => ({ ...prev, selectedSongs: JSON.stringify(songs) }))
+  }
+
+  const generateContent = async () => {
+    if (template) {
+      const required = template.fields.filter(f => f.required)
+      const missing = required.filter(f => !formData[f.name])
+      if (missing.length > 0) {
+        toast.error('Please fill in all required fields')
+        return
+      }
+>>>>>>> Stashed changes
     }
 
     setLoading(true)
@@ -225,6 +272,7 @@ const ContentGenerator = () => {
   }
 
   const renderField = (field) => {
+<<<<<<< Updated upstream
     const value = formData[field.name] || ''
     
     if (field.type === 'select') {
@@ -240,6 +288,26 @@ const ContentGenerator = () => {
             className="input-field"
             required={field.required}
           >
+=======
+    // Skip hidden and checkbox fields in the normal field rendering
+    if (field.type === 'hidden' || field.type === 'checkbox') {
+      return null
+    }
+
+    const commonProps = {
+      value: formData[field.name] || '',
+      onChange: (e) => handleInputChange(field.name, e.target.value),
+      required: field.required,
+      className: 'input-field'
+    }
+
+    switch (field.type) {
+      case 'textarea':
+        return <textarea {...commonProps} rows={4} placeholder={field.label} />
+      case 'select':
+        return (
+          <select {...commonProps}>
+>>>>>>> Stashed changes
             <option value="">Select {field.label}</option>
             {field.options.map((option) => (
               <option key={option} value={option}>
@@ -294,6 +362,7 @@ const ContentGenerator = () => {
 
   return (
     <DashboardLayout>
+<<<<<<< Updated upstream
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <motion.div
@@ -309,6 +378,117 @@ const ContentGenerator = () => {
             <ArrowLeft className="w-4 h-4 mr-2" />
             Back to Templates
           </button>
+=======
+      <div className="mb-12">
+        <h1 className="text-3xl font-semibold tracking-tight mb-2 text-primary-900">
+          {template ? template.name : 'Generate Content'}
+        </h1>
+        <p className="text-primary-600">
+          {template ? template.description : 'Create AI-powered content'}
+        </p>
+      </div>
+
+      <div className="grid lg:grid-cols-2 gap-8">
+        {/* Input Form */}
+        <div className="card">
+          <h3 className="font-semibold text-lg mb-6 text-primary-900">Input</h3>
+          <div className="space-y-5">
+            {template ? (
+              <>
+                {template.fields.map(field => {
+                  // Handle checkbox fields separately
+                  if (field.type === 'checkbox') {
+                    return (
+                      <div key={field.name} className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          id={field.name}
+                          checked={formData[field.name] || false}
+                          onChange={(e) => handleInputChange(field.name, e.target.checked)}
+                          className="w-4 h-4 text-primary-900 border-primary-300 rounded focus:ring-primary-500"
+                        />
+                        <label htmlFor={field.name} className="text-sm font-medium text-primary-900 cursor-pointer">
+                          {field.label}
+                        </label>
+                      </div>
+                    )
+                  }
+
+                  // Skip hidden fields
+                  if (field.type === 'hidden') {
+                    return null
+                  }
+
+                  return (
+                    <div key={field.name}>
+                      <label className="block text-sm font-medium text-primary-900 mb-2">
+                        {field.label} {field.required && <span className="text-red-500">*</span>}
+                      </label>
+                      {renderField(field)}
+                    </div>
+                  )
+                })}
+
+                {/* Trending Songs Component for Social Media Template */}
+                {templateId === 'social_media' && showTrendingSongs && (
+                  <div className="mt-4 p-4 bg-gradient-to-br from-primary-50 to-primary-100 rounded-lg border border-primary-200">
+                    <TrendingSongs 
+                      onSongsSelected={handleSongsSelected}
+                      selectedSongs={selectedSongs}
+                    />
+                  </div>
+                )}
+              </>
+            ) : (
+              <div>
+                <label className="block text-sm font-medium text-primary-900 mb-2">
+                  Your Prompt
+                </label>
+                <textarea
+                  value={formData.prompt || ''}
+                  onChange={(e) => handleInputChange('prompt', e.target.value)}
+                  className="input-field"
+                  rows={6}
+                  placeholder="Describe what content you want to generate..."
+                />
+              </div>
+            )}
+
+            <button
+              onClick={generateContent}
+              disabled={loading}
+              className="w-full btn-primary disabled:opacity-50 flex items-center justify-center gap-2"
+            >
+              {loading ? (
+                <>
+                  <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></div>
+                  Generating...
+                </>
+              ) : (
+                <>
+                  <Sparkles className="w-4 h-4" />
+                  Generate Content
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Output */}
+        <div className="card">
+          <div className="flex justify-between items-center mb-6">
+            <h3 className="font-semibold text-lg text-primary-900">Generated Content</h3>
+            {generatedContent && (
+              <button
+                onClick={copyToClipboard}
+                className="flex items-center gap-2 px-4 py-2 text-primary-700 hover:text-primary-900 hover:bg-primary-50 rounded-md transition-colors"
+              >
+                <Copy className="w-4 h-4" />
+                <span className="text-sm font-medium">Copy</span>
+              </button>
+            )}
+          </div>
+>>>>>>> Stashed changes
           
           <div className="flex items-center gap-4 mb-4">
             <div className="inline-flex items-center justify-center w-14 h-14 rounded-lg bg-primary-900 text-white">

@@ -26,7 +26,9 @@ TEMPLATES = [
         "fields": [
             {"name": "topic", "label": "Topic", "type": "text", "required": True},
             {"name": "platform", "label": "Platform", "type": "select", "options": ["Twitter", "LinkedIn", "Instagram", "Facebook"], "required": True},
-            {"name": "style", "label": "Style", "type": "select", "options": ["Engaging", "Informative", "Humorous", "Inspirational"], "required": False}
+            {"name": "style", "label": "Style", "type": "select", "options": ["Engaging", "Informative", "Humorous", "Inspirational"], "required": False},
+            {"name": "includeTrendingSongs", "label": "Include Trending Songs 2025", "type": "checkbox", "required": False},
+            {"name": "selectedSongs", "label": "Selected Songs", "type": "hidden", "required": False}
         ]
     },
     {

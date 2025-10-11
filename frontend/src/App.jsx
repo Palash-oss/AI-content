@@ -11,7 +11,11 @@ import Templates from './pages/Templates'
 import ContentGenerator from './pages/ContentGenerator'
 import BrandVoice from './pages/BrandVoice'
 import History from './pages/History'
+<<<<<<< Updated upstream
 import CampaignGenerator from './pages/CampaignGenerator'
+=======
+import EventsSponsorship from './pages/EventsSponsorship'
+>>>>>>> Stashed changes
 
 // Protected Route Component
 const ProtectedRoute = ({ children }) => {
@@ -71,6 +75,12 @@ function App() {
           <Route path="/history" element={
             <ProtectedRoute>
               <History />
+            </ProtectedRoute>
+          } />
+          
+          <Route path="/sponsorship" element={
+            <ProtectedRoute>
+              <EventsSponsorship />
             </ProtectedRoute>
           } />
         </Routes>

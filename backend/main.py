@@ -7,6 +7,12 @@ from fastapi.responses import JSONResponse
 import os
 import traceback
 
+<<<<<<< Updated upstream
+=======
+from routes import auth, content, templates, brand, trending_songs, sponsorship
+
+# Initialize FastAPI app
+>>>>>>> Stashed changes
 app = FastAPI(
     title="ContentAI API",
     description="AI-powered content generation platform",
@@ -34,6 +40,7 @@ async def global_exception_handler(request: Request, exc: Exception):
         }
     )
 
+<<<<<<< Updated upstream
 @app.on_event("startup")
 async def startup_event():
     print("\n" + "="*60)
@@ -58,6 +65,15 @@ async def startup_event():
     print(f"📡 API running on: http://localhost:{os.getenv('PORT', 8000)}")
     print(f"📚 Docs available at: http://localhost:{os.getenv('PORT', 8000)}/docs")
     print("="*60 + "\n")
+=======
+# Include routers
+app.include_router(auth.router, prefix="/api/auth", tags=["Authentication"])
+app.include_router(content.router, prefix="/api/content", tags=["Content"])
+app.include_router(templates.router, prefix="/api/templates", tags=["Templates"])
+app.include_router(brand.router, prefix="/api/brand", tags=["Brand Voice"])
+app.include_router(trending_songs.router, prefix="/api/trending-songs", tags=["Trending Songs"])
+app.include_router(sponsorship.router, prefix="/api/sponsorship", tags=["Sponsorship"])
+>>>>>>> Stashed changes
 
 @app.get("/api/health")
 async def health_check():
