@@ -11,6 +11,7 @@ import Templates from './pages/Templates'
 import ContentGenerator from './pages/ContentGenerator'
 import BrandVoice from './pages/BrandVoice'
 import History from './pages/History'
+import CampaignGenerator from './pages/CampaignGenerator'
 
 // Protected Route Component
 const ProtectedRoute = ({ children }) => {
@@ -49,7 +50,13 @@ function App() {
             </ProtectedRoute>
           } />
           
-          <Route path="/generate/:templateId?" element={
+          <Route path="/generate" element={
+            <ProtectedRoute>
+              <CampaignGenerator />
+            </ProtectedRoute>
+          } />
+          
+          <Route path="/generate/:templateId" element={
             <ProtectedRoute>
               <ContentGenerator />
             </ProtectedRoute>

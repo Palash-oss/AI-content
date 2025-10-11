@@ -1,5 +1,6 @@
-from fastapi import APIRouter, HTTPException, Depends, Request
-from models import ContentRequest, ContentResponse
+from fastapi import APIRouter, HTTPException, Depends
+from pydantic import BaseModel
+from typing import Optional
 from utils.auth import get_current_user
 from database import content_collection
 import google.generativeai as genai
@@ -11,6 +12,21 @@ router = APIRouter()
 
 # Configure Gemini
 genai.configure(api_key=os.getenv("GEMINI_API_KEY"))
+
+# Pydantic models
+class ContentRequest(BaseModel):
+    template: str
+    topic: str
+    tone: Optional[str] = "professional"
+    target_audience: Optional[str] = None
+    additional_context: Optional[str] = None
+    industry: Optional[str] = None
+    platform: Optional[str] = None
+
+class ContentResponse(BaseModel):
+    content: str
+    template: str
+    message: str
 
 # Advanced prompt templates with brand voice integration
 ADVANCED_PROMPTS = {
@@ -239,17 +255,14 @@ async def generate_content_endpoint(
         generated_content = response.text
         print(f"✅ Content generated! Length: {len(generated_content)} chars")
         
-        # Save to MongoDB
+        # Save to database
         content_doc = {
+            "type": "content",
             "user_id": current_user["uid"],
             "user_email": current_user["email"],
             "template": request.template,
             "topic": request.topic,
             "tone": request.tone,
-            "target_audience": request.target_audience,
-            "industry": request.industry,
-            "platform": request.platform,
-            "additional_context": request.additional_context,
             "content": generated_content,
             "created_at": datetime.utcnow()
         }
@@ -273,57 +286,83 @@ async def generate_content_endpoint(
         )
 
 @router.get("/history")
-async def get_content_history(current_user: dict = Depends(get_current_user)):
-    """Get user's content generation history from MongoDB"""
+async def get_history(
+    current_user: dict = Depends(get_current_user)
+):
+    """Get user's content generation history"""
     try:
-        # Fetch user's content from MongoDB
+        print(f"\n{'='*60}")
+        print(f"📜 Fetching history for user: {current_user['email']}")
+        
         cursor = content_collection.find(
             {"user_id": current_user["uid"]}
-        ).sort("created_at", -1).limit(50)
+        ).sort("created_at", -1)
         
-        content_list = []
-        async for doc in cursor:
-            content_list.append({
-                "id": str(doc["_id"]),
-                "template": doc.get("template"),
-                "topic": doc.get("topic"),
-                "content": doc.get("content"),
-                "created_at": doc.get("created_at").isoformat() if doc.get("created_at") else None
-            })
+        content_list = await cursor.to_list(length=None)
+        
+        for item in content_list:
+            item["_id"] = str(item["_id"])
+            
+            print(f"Item ID: {item['_id']}")
+            print(f"Item type: {item.get('type', 'NO TYPE')}")
+            print(f"Has campaign_name: {bool(item.get('campaign_name'))}")
+            print(f"Has flowchart: {bool(item.get('flowchart'))}")
+            print(f"All keys: {list(item.keys())}")
+            print("-" * 40)
+        
+        print(f"✅ Found {len(content_list)} items for user")
+        print(f"{'='*60}\n")
         
         return {
             "content": content_list,
             "total": len(content_list),
             "message": "History retrieved successfully"
         }
-        
     except Exception as e:
-        print(f"❌ Error fetching history: {e}")
-        raise HTTPException(
-            status_code=500,
-            detail=f"Failed to fetch history: {str(e)}"
-        )
+        print(f"❌ History fetch error: {e}")
+        import traceback
+        print(traceback.format_exc())
+        raise HTTPException(status_code=500, detail=str(e))
 
-@router.delete("/history/{content_id}")
+@router.delete("/{content_id}")
 async def delete_content(
     content_id: str,
     current_user: dict = Depends(get_current_user)
 ):
-    """Delete a content item from history"""
+    """Delete a content item by ID"""
     try:
+        print(f"\n{'='*60}")
+        print(f"🗑️  Delete request from: {current_user['email']}")
+        print(f"📝 Content ID: {content_id}")
+        
+        if not ObjectId.is_valid(content_id):
+            print(f"❌ Invalid ObjectId format: {content_id}")
+            raise HTTPException(status_code=400, detail="Invalid content ID format")
+        
         result = await content_collection.delete_one({
             "_id": ObjectId(content_id),
-            "user_id": current_user["uid"]  # Ensure user owns the content
+            "user_id": current_user["uid"]
         })
         
         if result.deleted_count == 0:
-            raise HTTPException(status_code=404, detail="Content not found")
+            print(f"❌ Content not found or unauthorized")
+            raise HTTPException(
+                status_code=404, 
+                detail="Content not found or you don't have permission to delete it"
+            )
         
-        return {"message": "Content deleted successfully"}
+        print(f"✅ Content deleted successfully")
+        print(f"{'='*60}\n")
         
+        return {
+            "message": "Content deleted successfully",
+            "deleted_id": content_id
+        }
+        
+    except HTTPException:
+        raise
     except Exception as e:
-        print(f"❌ Error deleting content: {e}")
-        raise HTTPException(
-            status_code=500,
-            detail=f"Failed to delete content: {str(e)}"
-        )
+        print(f"❌ Delete error: {e}")
+        import traceback
+        print(traceback.format_exc())
+        raise HTTPException(status_code=500, detail=str(e))
