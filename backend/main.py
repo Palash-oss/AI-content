@@ -1,0 +1,80 @@
+from dotenv import load_dotenv
+load_dotenv()  # Load environment variables from .env file
+
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.util import get_remote_address
+from slowapi.errors import RateLimitExceeded
+import os
+import traceback
+
+from routes import auth, content, templates, brand
+
+# Initialize FastAPI app
+app = FastAPI(
+    title="ContentAI API",
+    description="AI-powered content generation platform",
+    version="1.0.0"
+)
+
+# Rate limiting
+limiter = Limiter(key_func=get_remote_address)
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+# CORS middleware - UPDATED for better compatibility
+origins = [
+    os.getenv("FRONTEND_URL", "http://localhost:3000"),
+]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Global exception handler
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    print(f"❌ Error: {exc}")
+    print(traceback.format_exc())
+    return JSONResponse(
+        status_code=500,
+        content={
+            "error": str(exc),
+            "detail": "Internal server error. Check backend logs."
+        }
+    )
+
+# Include routers
+app.include_router(auth.router, prefix="/api/auth", tags=["Authentication"])
+app.include_router(content.router, prefix="/api/content", tags=["Content"])
+app.include_router(templates.router, prefix="/api/templates", tags=["Templates"])
+app.include_router(brand.router, prefix="/api/brand", tags=["Brand Voice"])
+
+# Health check endpoint
+@app.get("/api/health")
+async def health_check():
+    return {
+        "status": "ok",
+        "message": "ContentAI API is running",
+        "ai_provider": "Google Gemini"
+    }
+
+# Root endpoint
+@app.get("/")
+def read_root():
+    return {"message": "Welcome to the AI Content Platform API"}
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(
+        "main:app",
+        host="0.0.0.0",
+        port=int(os.getenv("PORT", 5000)),
+        reload=True
+    )
