@@ -67,8 +67,8 @@ async def health_check():
 
 # Root endpoint
 @app.get("/")
-def read_root():
-    return {"message": "Welcome to the AI Content Platform API"}
+async def root():
+    return {"message": "ContentAI API is running"}
 
 if __name__ == "__main__":
     import uvicorn

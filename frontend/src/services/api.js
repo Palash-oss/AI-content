@@ -1,51 +1,56 @@
-import axios from 'axios'
+import axios from 'axios';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
+// Use environment variable or default to localhost:8000
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
 const api = axios.create({
   baseURL: API_URL,
   headers: {
     'Content-Type': 'application/json',
   },
-})
+});
 
-// Add token to requests
+// Add auth token to requests if available
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token')
+  const token = localStorage.getItem('token');
   if (token) {
-    config.headers.Authorization = `Bearer ${token}`
+    config.headers.Authorization = `Bearer ${token}`;
   }
-  return config
-})
+  return config;
+});
 
-// Auth API
+// Handle response errors
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      localStorage.removeItem('token');
+      window.location.href = '/login';
+    }
+    return Promise.reject(error);
+  }
+);
+
+export default api;
+
+// API endpoints
 export const authAPI = {
-  register: (data) => api.post('/auth/register', data),
-  login: (data) => api.post('/auth/login', data),
-  getMe: () => api.get('/auth/me'),
-}
+  login: (credentials) => api.post('/api/auth/login', credentials),
+  register: (userData) => api.post('/api/auth/register', userData),
+  getMe: () => api.get('/api/auth/me'),
+};
 
-// Content API
-export const contentAPI = {
-  generate: (data) => api.post('/content/generate', data),
-  improve: (data) => api.post('/content/improve', data),
-  variations: (data) => api.post('/content/variations', data),
-  getHistory: () => api.get('/content/history'),
-  getById: (id) => api.get(`/content/${id}`),
-  delete: (id) => api.delete(`/content/${id}`),
-}
-
-// Templates API
 export const templatesAPI = {
-  getAll: (category) => api.get('/templates', { params: { category } }),
-  getById: (id) => api.get(`/templates/${id}`),
-}
+  getAll: () => api.get('/api/templates'),
+  getById: (id) => api.get(`/api/templates/${id}`),
+};
 
-// Brand Voice API
+export const contentAPI = {
+  generate: (data) => api.post('/api/content/generate', data),
+  getHistory: () => api.get('/api/content/history'),
+};
+
 export const brandAPI = {
-  saveBrandVoice: (data) => api.post('/brand/voice', data),
-  getBrandVoice: () => api.get('/brand/voice'),
-  deleteBrandVoice: () => api.delete('/brand/voice'),
-}
-
-export default api
+  save: (data) => api.post('/api/brand', data),
+  get: () => api.get('/api/brand'),
+};

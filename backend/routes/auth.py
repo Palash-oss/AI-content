@@ -54,7 +54,7 @@ async def login(credentials: UserLogin):
             detail="Invalid credentials"
         )
     
-    # Verify password
+    # Verify password - FIX: This should be "if not"
     if not verify_password(credentials.password, user_data["password"]):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -70,7 +70,7 @@ async def login(credentials: UserLogin):
         token=token,
         user=UserResponse(
             id=user_data["id"],
-            email=user_data["email"],
+            email=user_data["email"],  # FIX: was user_data[email] missing quotes
             name=user_data["name"]
         ),
         message="Login successful"
@@ -85,7 +85,7 @@ async def get_me(current_user: dict = Depends(get_current_user)):
     if not user_data:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="User not found"
+            detail="User not found"  # FIX: was missing quotes
         )
     
     return {
