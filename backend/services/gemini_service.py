@@ -131,26 +131,6 @@ class GeminiService:
             Length: {inputs.get('length', 'short and punchy')}.
             Make it attention-grabbing and shareable."""
             
-            # Add trending songs if requested
-            if inputs.get('includeTrendingSongs') and inputs.get('selectedSongs'):
-                import json
-                songs = None
-                try:
-                    songs = json.loads(inputs.get('selectedSongs')) if isinstance(inputs.get('selectedSongs'), str) else inputs.get('selectedSongs')
-                except Exception:
-                    # If parsing fails or the data is malformed, skip adding trending songs
-                    songs = None
-
-                if songs:
-                    songs_text = "\n".join([f"- {song['title']} by {song['artist']}" for song in songs])
-                    base_prompt += f"""
-
-            🎵 TRENDING SONGS 2025 TO REFERENCE:
-            {songs_text}
-
-            Incorporate or reference these trending songs naturally in your content to make it more relevant and engaging.
-            """
-            
         elif template_type == "email":
             base_prompt = f"""Write a {inputs.get('emailType', 'marketing')} email.
             Subject: {inputs.get('subject', '')}

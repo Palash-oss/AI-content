@@ -7,12 +7,9 @@ from fastapi.responses import JSONResponse
 import os
 import traceback
 
-<<<<<<< Updated upstream
-=======
-from routes import auth, content, templates, brand, trending_songs, sponsorship
+from routes import auth, content, templates, brand, trending_songs, sponsorship, campaigns, market_research, influencer_outreach, posting_schedule
 
 # Initialize FastAPI app
->>>>>>> Stashed changes
 app = FastAPI(
     title="ContentAI API",
     description="AI-powered content generation platform",
@@ -40,7 +37,18 @@ async def global_exception_handler(request: Request, exc: Exception):
         }
     )
 
-<<<<<<< Updated upstream
+# Include routers - Register all routes
+app.include_router(auth.router, prefix="/api/auth", tags=["Authentication"])
+app.include_router(content.router, prefix="/api/content", tags=["Content"])
+app.include_router(templates.router, prefix="/api/templates", tags=["Templates"])
+app.include_router(brand.router, prefix="/api/brand", tags=["Brand Voice"])
+app.include_router(trending_songs.router, prefix="/api/trending-songs", tags=["Trending Songs"])
+app.include_router(sponsorship.router, prefix="/api/sponsorship", tags=["Sponsorship"])
+app.include_router(campaigns.router, prefix="/api/campaigns", tags=["Campaigns"])
+app.include_router(market_research.router, prefix="/api/market-research", tags=["Market Research"])
+app.include_router(influencer_outreach.router, prefix="/api/influencers", tags=["Influencer Outreach"])
+app.include_router(posting_schedule.router, prefix="/api/schedule", tags=["Posting Schedule"])
+
 @app.on_event("startup")
 async def startup_event():
     print("\n" + "="*60)
@@ -50,40 +58,40 @@ async def startup_event():
     from database import test_connection
     await test_connection()
     
-    from utils import auth
-    
-    from routes import auth as auth_routes, content, templates, brand, campaigns
-    
-    app.include_router(auth_routes.router, prefix="/api/auth", tags=["Authentication"])
-    app.include_router(content.router, prefix="/api/content", tags=["Content"])
-    app.include_router(templates.router, prefix="/api/templates", tags=["Templates"])
-    app.include_router(brand.router, prefix="/api/brand", tags=["Brand Voice"])
-    app.include_router(campaigns.router, prefix="/api/campaigns", tags=["Campaigns"])
-    
     print("✅ All routes registered")
     print("="*60)
     print(f"📡 API running on: http://localhost:{os.getenv('PORT', 8000)}")
     print(f"📚 Docs available at: http://localhost:{os.getenv('PORT', 8000)}/docs")
     print("="*60 + "\n")
-=======
-# Include routers
-app.include_router(auth.router, prefix="/api/auth", tags=["Authentication"])
-app.include_router(content.router, prefix="/api/content", tags=["Content"])
-app.include_router(templates.router, prefix="/api/templates", tags=["Templates"])
-app.include_router(brand.router, prefix="/api/brand", tags=["Brand Voice"])
-app.include_router(trending_songs.router, prefix="/api/trending-songs", tags=["Trending Songs"])
-app.include_router(sponsorship.router, prefix="/api/sponsorship", tags=["Sponsorship"])
->>>>>>> Stashed changes
 
 @app.get("/api/health")
 async def health_check():
     return {
         "status": "ok",
-        "message": "ContentAI API is running",
+        "message": "ContentAI API is running with all advanced features",
         "ai_provider": "Google Gemini",
         "database": "MongoDB Atlas",
         "auth": "Firebase",
-        "features": ["content_generation", "campaign_generation", "brand_voice"]
+        "features": [
+            "content_generation", 
+            "campaign_generation", 
+            "brand_voice",
+            "market_research",
+            "web_scraping",
+            "influencer_identification",
+            "personalized_outreach",
+            "automated_posting_schedule",
+            "channel_strategy_optimization",
+            "real_time_market_data",
+            "competitor_analysis",
+            "sentiment_analysis"
+        ],
+        "version": "2.0.0",
+        "new_endpoints": {
+            "market_research": "/api/market-research",
+            "influencer_outreach": "/api/influencers",
+            "posting_schedule": "/api/schedule"
+        }
     }
 
 @app.get("/")

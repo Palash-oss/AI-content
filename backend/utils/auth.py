@@ -4,8 +4,8 @@ from jose import JWTError, jwt
 import bcrypt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-import firebase_admin
-from firebase_admin import credentials, auth
+# import firebase_admin
+# from firebase_admin import credentials, auth
 import os
 
 # JWT settings
@@ -17,26 +17,26 @@ ACCESS_TOKEN_EXPIRE_DAYS = 7
 security = HTTPBearer()
 
 # Initialize Firebase Admin SDK
-if not firebase_admin._apps:
-    try:
-        cred = credentials.Certificate({
-            "type": "service_account",
-            "project_id": os.getenv("FIREBASE_PROJECT_ID"),
-            "private_key_id": os.getenv("FIREBASE_PRIVATE_KEY_ID"),
-            "private_key": os.getenv("FIREBASE_PRIVATE_KEY", "").replace('\\n', '\n'),
-            "client_email": os.getenv("FIREBASE_CLIENT_EMAIL"),
-            "client_id": os.getenv("FIREBASE_CLIENT_ID"),
-            "auth_uri": "https://accounts.google.com/o/oauth2/auth",
-            "token_uri": "https://oauth2.googleapis.com/token",
-            "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
-            "client_x509_cert_url": os.getenv("FIREBASE_CERT_URL")
-        })
-        firebase_admin.initialize_app(cred)
-        print("✅ Firebase Admin SDK initialized successfully")
-        print(f"   Project: {os.getenv('FIREBASE_PROJECT_ID')}")
-    except Exception as e:
-        print(f"❌ Failed to initialize Firebase Admin SDK: {e}")
-        raise e
+# if not firebase_admin._apps:
+#     try:
+#         cred = credentials.Certificate({
+#             "type": "service_account",
+#             "project_id": os.getenv("FIREBASE_PROJECT_ID"),
+#             "private_key_id": os.getenv("FIREBASE_PRIVATE_KEY_ID"),
+#             "private_key": os.getenv("FIREBASE_PRIVATE_KEY", "").replace('\\n', '\n'),
+#             "client_email": os.getenv("FIREBASE_CLIENT_EMAIL"),
+#             "client_id": os.getenv("FIREBASE_CLIENT_ID"),
+#             "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+#             "token_uri": "https://oauth2.googleapis.com/token",
+#             "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
+#             "client_x509_cert_url": os.getenv("FIREBASE_CERT_URL")
+#         })
+#         firebase_admin.initialize_app(cred)
+#         print("✅ Firebase Admin SDK initialized successfully")
+#         print(f"   Project: {os.getenv('FIREBASE_PROJECT_ID')}")
+#     except Exception as e:
+#         print(f"❌ Failed to initialize Firebase Admin SDK: {e}")
+#         raise e
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     """Verify a password against its hash"""
@@ -91,24 +91,28 @@ async def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
     
-    return {"id": user_id, "email": user_email}
+    # Extract name from email if not provided
+    user_name = payload.get("name", user_email.split("@")[0] if user_email else "User")
+    
+    return {"id": user_id, "email": user_email, "name": user_name}
 
-async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
-    """Verify Firebase ID token and return user info"""
-    try:
-        token = credentials.credentials
-        decoded_token = auth.verify_id_token(token)
-        
-        print(f"✅ User authenticated: {decoded_token.get('email')}")
-        
-        return {
-            "uid": decoded_token["uid"],
-            "email": decoded_token.get("email"),
-            "name": decoded_token.get("name", decoded_token.get("email", "").split("@")[0])
-        }
-    except Exception as e:
-        print(f"❌ Auth error: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not authenticated"
-        )
+# Firebase-based auth function - commented out for now
+# async def get_current_user_firebase(credentials: HTTPAuthorizationCredentials = Depends(security)):
+#     """Verify Firebase ID token and return user info"""
+#     try:
+#         token = credentials.credentials
+#         decoded_token = auth.verify_id_token(token)
+#         
+#         print(f"✅ User authenticated: {decoded_token.get('email')}")
+#         
+#         return {
+#             "uid": decoded_token["uid"],
+#             "email": decoded_token.get("email"),
+#             "name": decoded_token.get("name", decoded_token.get("email", "").split("@")[0])
+#         }
+#     except Exception as e:
+#         print(f"❌ Auth error: {e}")
+#         raise HTTPException(
+#             status_code=status.HTTP_403_FORBIDDEN,
+#             detail="Not authenticated"
+#         )

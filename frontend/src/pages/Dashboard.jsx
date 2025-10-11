@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { FileText, Layers, MessageSquare, Clock, Sparkles, Target, Zap } from 'lucide-react'
+import { FileText, Layers, MessageSquare, Clock, Sparkles, Target, Zap, TrendingUp, Users } from 'lucide-react'
 import DashboardLayout from '../components/DashboardLayout'
 
 const Dashboard = () => {
@@ -12,6 +12,18 @@ const Dashboard = () => {
       title: 'Generate Content',
       description: 'Create new content with AI',
       link: '/generate',
+    },
+    {
+      icon: <TrendingUp className="w-5 h-5" />,
+      title: 'Market Research',
+      description: 'Analyze trends & competitors',
+      link: '/market-research'
+    },
+    {
+      icon: <Users className="w-5 h-5" />,
+      title: 'Influencer Outreach',
+      description: 'Find & contact influencers',
+      link: '/influencer-outreach'
     },
     {
       icon: <Layers className="w-5 h-5" />,
@@ -42,7 +54,7 @@ const Dashboard = () => {
         <p className="text-primary-600">Ready to create amazing content today?</p>
       </div>
 
-      <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-16">
+      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-16">
         {quickActions.map((action, index) => (
           <Link
             key={index}
@@ -57,6 +69,7 @@ const Dashboard = () => {
           </Link>
         ))}
       </div>
+
 
       <div className="grid md:grid-cols-2 gap-8">
         <div className="card">
