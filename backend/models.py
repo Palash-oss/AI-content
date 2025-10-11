@@ -1,5 +1,5 @@
-from pydantic import BaseModel, Field
-from typing import Optional, Dict, Any
+from pydantic import BaseModel, Field, EmailStr
+from typing import Optional, Dict, Any, List
 from datetime import datetime
 
 # User Models
@@ -37,11 +37,21 @@ class ContentVariations(BaseModel):
     content: str
     count: Optional[int] = 3
 
+class ContentRequest(BaseModel):
+    template: str  # blog, social, email, product, ad, video
+    topic: str
+    tone: Optional[str] = "professional"
+    target_audience: Optional[str] = None
+    industry: Optional[str] = None
+    platform: Optional[str] = "general"  # For social/ads: facebook, instagram, linkedin, twitter
+    count: Optional[int] = 1  # Number of variations for social/ads
+    goal: Optional[str] = None  # For emails: "convert", "nurture", "inform"
+    additional_context: Optional[str] = None
+
 class ContentResponse(BaseModel):
-    success: bool
-    contentId: Optional[str] = None
     content: str
-    usage: Optional[Dict[str, Any]] = None
+    template: str
+    message: str
 
 # Brand Voice Models
 class BrandVoice(BaseModel):

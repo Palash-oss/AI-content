@@ -1,6 +1,6 @@
 import axios from 'axios';
+import { auth } from '../config/firebase';
 
-// Use environment variable or default to localhost:8000
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
 const api = axios.create({
@@ -10,10 +10,11 @@ const api = axios.create({
   },
 });
 
-// Add auth token to requests if available
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
-  if (token) {
+// Add Firebase auth token to requests
+api.interceptors.request.use(async (config) => {
+  const user = auth.currentUser;
+  if (user) {
+    const token = await user.getIdToken();
     config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
@@ -23,9 +24,8 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
-      localStorage.removeItem('token');
-      window.location.href = '/login';
+    if (error.response?.status === 401 || error.response?.status === 403) {
+      console.error('Authentication error:', error.response?.data);
     }
     return Promise.reject(error);
   }
@@ -34,20 +34,15 @@ api.interceptors.response.use(
 export default api;
 
 // API endpoints
-export const authAPI = {
-  login: (credentials) => api.post('/api/auth/login', credentials),
-  register: (userData) => api.post('/api/auth/register', userData),
-  getMe: () => api.get('/api/auth/me'),
+export const contentAPI = {
+  generate: (data) => api.post('/api/content/generate', data),
+  getHistory: () => api.get('/api/content/history'),
+  delete: (id) => api.delete(`/api/content/history/${id}`),
 };
 
 export const templatesAPI = {
   getAll: () => api.get('/api/templates'),
   getById: (id) => api.get(`/api/templates/${id}`),
-};
-
-export const contentAPI = {
-  generate: (data) => api.post('/api/content/generate', data),
-  getHistory: () => api.get('/api/content/history'),
 };
 
 export const brandAPI = {
