@@ -1,0 +1,198 @@
+╔════════════════════════════════════════════════════════════════╗
+║   401 UNAUTHORIZED & 500 ERRORS - COMPLETE FIX                ║
+╚════════════════════════════════════════════════════════════════╝
+
+You're getting TWO errors:
+1. 401 Unauthorized - Authentication issue
+2. 500 Internal Server Error - Backend crash
+
+Let's fix BOTH!
+
+═══════════════════════════════════════════════════════════════════
+  QUICK FIX - RUN THIS TEST FIRST
+═══════════════════════════════════════════════════════════════════
+
+cd C:\Users\Palash\ai-content-platform\backend
+python test_full_flow.py
+
+This will test:
+✓ Registration
+✓ Login
+✓ Content Generation
+
+And tell you EXACTLY what's broken!
+
+═══════════════════════════════════════════════════════════════════
+  FIX 1: LOGOUT AND LOGIN AGAIN (Most Common Fix)
+═══════════════════════════════════════════════════════════════════
+
+Your browser token is probably outdated!
+
+1. In the frontend (http://localhost:3000):
+   - Click the "Logout" button (top right)
+   
+2. Login again:
+   - Enter your email and password
+   - Click "Login"
+   
+3. Try generating content again
+   - Should work now! ✅
+
+═══════════════════════════════════════════════════════════════════
+  FIX 2: CLEAR BROWSER STORAGE
+═══════════════════════════════════════════════════════════════════
+
+1. Open browser (http://localhost:3000)
+
+2. Press F12 (Developer Tools)
+
+3. Go to "Application" or "Storage" tab
+
+4. Find "Local Storage" → http://localhost:3000
+
+5. Delete the "token" entry
+
+6. Refresh page and login again
+
+═══════════════════════════════════════════════════════════════════
+  FIX 3: CHECK BACKEND TERMINAL
+═══════════════════════════════════════════════════════════════════
+
+Look at the backend terminal where you ran "python start.py"
+
+What error do you see? Common ones:
+
+Error: "GEMINI_API_KEY is not set"
+→ Add your API key to backend/.env
+→ RESTART server: Ctrl+C then python start.py
+
+Error: "Invalid token" or "Token expired"
+→ Logout and login again in frontend
+
+Error: "Gemini generation failed"
+→ Check if API key is correct
+→ Try: https://makersuite.google.com/app/apikey
+
+═══════════════════════════════════════════════════════════════════
+  FIX 4: RESTART EVERYTHING
+═══════════════════════════════════════════════════════════════════
+
+Sometimes you just need a fresh start:
+
+1. Stop Backend (Ctrl+C in backend terminal)
+
+2. Stop Frontend (Ctrl+C in frontend terminal)
+
+3. Clear browser cache (Ctrl+Shift+Delete)
+
+4. Start Backend:
+   cd C:\Users\Palash\ai-content-platform\backend
+   python start.py
+
+5. Start Frontend:
+   cd C:\Users\Palash\ai-content-platform\frontend
+   npm run dev
+
+6. Go to http://localhost:3000
+
+7. Register a NEW account or login
+
+8. Try content generation
+
+═══════════════════════════════════════════════════════════════════
+  FIX 5: CHECK .ENV FILE
+═══════════════════════════════════════════════════════════════════
+
+Make sure backend/.env looks like this:
+
+PORT=5000
+FRONTEND_URL=http://localhost:3000
+GEMINI_API_KEY=AIzaSyC...your-actual-key-here
+JWT_SECRET=contentai_secret_key_change_in_production_12345
+
+If you changed JWT_SECRET, all old tokens are invalid!
+→ Just logout and login again
+
+═══════════════════════════════════════════════════════════════════
+  DIAGNOSTIC COMMANDS
+═══════════════════════════════════════════════════════════════════
+
+Test everything:
+cd C:\Users\Palash\ai-content-platform\backend
+python test_full_flow.py
+
+Check if backend is running:
+curl http://localhost:5000/api/health
+
+Check if Gemini key is set:
+Get-Content backend\.env | Select-String GEMINI
+
+═══════════════════════════════════════════════════════════════════
+  WHAT THE ERRORS MEAN
+═══════════════════════════════════════════════════════════════════
+
+401 Unauthorized:
+- Your login token is invalid/expired/missing
+- Solution: Logout and login again
+- Or: Clear browser local storage
+
+500 Internal Server Error:
+- Backend crashed while processing your request
+- Common causes:
+  1. Missing Gemini API key
+  2. Invalid API key
+  3. Code error
+- Solution: Check backend terminal for exact error
+
+═══════════════════════════════════════════════════════════════════
+  STEP-BY-STEP FIX (DO THIS NOW)
+═══════════════════════════════════════════════════════════════════
+
+Step 1: Check backend terminal
+→ Is there an error message?
+→ Share it if you need help
+
+Step 2: Verify API key is set
+Get-Content C:\Users\Palash\ai-content-platform\backend\.env | Select-String GEMINI
+→ Should show your actual key
+
+Step 3: Restart backend
+Ctrl+C (stop)
+python start.py (start)
+
+Step 4: In browser, logout and login again
+→ Click "Logout" button
+→ Login with your credentials
+
+Step 5: Try content generation
+→ Should work now!
+
+═══════════════════════════════════════════════════════════════════
+  STILL NOT WORKING?
+═══════════════════════════════════════════════════════════════════
+
+Run the diagnostic:
+python test_full_flow.py
+
+Then tell me:
+1. What does the test script say?
+2. What error is in the backend terminal?
+3. What's in browser console (F12)?
+
+I'll help you fix it immediately!
+
+═══════════════════════════════════════════════════════════════════
+  MOST LIKELY SOLUTION
+═══════════════════════════════════════════════════════════════════
+
+90% of the time, this fixes it:
+
+1. In browser: Click "Logout"
+2. In browser: Login again
+3. Try generating content
+4. WORKS! ✅
+
+The token in your browser is probably from before you restarted
+the server, making it invalid.
+
+═══════════════════════════════════════════════════════════════════
