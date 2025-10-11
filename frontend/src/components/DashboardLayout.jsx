@@ -1,66 +1,66 @@
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { FiHome, FiLayers, FiFileText, FiMessageSquare, FiClock, FiLogOut } from 'react-icons/fi'
+import { Home, Layers, FileText, MessageSquare, Clock, LogOut } from 'lucide-react'
 
 const DashboardLayout = ({ children }) => {
   const { user, logout } = useAuth()
   const location = useLocation()
 
   const navItems = [
-    { path: '/dashboard', icon: <FiHome />, label: 'Dashboard' },
-    { path: '/templates', icon: <FiLayers />, label: 'Templates' },
-    { path: '/generate', icon: <FiFileText />, label: 'Generate' },
-    { path: '/brand-voice', icon: <FiMessageSquare />, label: 'Brand Voice' },
-    { path: '/history', icon: <FiClock />, label: 'History' },
+    { path: '/dashboard', icon: <Home className="w-5 h-5" />, label: 'Dashboard' },
+    { path: '/templates', icon: <Layers className="w-5 h-5" />, label: 'Templates' },
+    { path: '/generate', icon: <FileText className="w-5 h-5" />, label: 'Generate' },
+    { path: '/brand-voice', icon: <MessageSquare className="w-5 h-5" />, label: 'Brand Voice' },
+    { path: '/history', icon: <Clock className="w-5 h-5" />, label: 'History' },
   ]
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-primary-50">
       {/* Top Navigation */}
-      <nav className="bg-white border-b border-gray-200">
-        <div className="container mx-auto px-6 py-4">
+      <nav className="bg-white border-b border-primary-100 sticky top-0 z-40">
+        <div className="max-w-8xl mx-auto px-8 py-4">
           <div className="flex justify-between items-center">
-            <Link to="/dashboard" className="text-2xl font-bold gradient-text">
+            <Link to="/dashboard" className="text-xl font-semibold tracking-tight text-primary-900">
               ContentAI
             </Link>
-            <div className="flex items-center gap-4">
-              <span className="text-gray-600">Hi, {user?.name}</span>
+            <div className="flex items-center gap-6">
+              <span className="text-sm text-primary-600">{user?.name}</span>
               <button
                 onClick={logout}
-                className="px-4 py-2 text-gray-600 hover:text-red-600 flex items-center gap-2 transition-colors"
+                className="flex items-center gap-2 text-sm text-primary-600 hover:text-primary-900 transition-colors"
               >
-                <FiLogOut />
-                Logout
+                <LogOut className="w-4 h-4" />
+                Sign out
               </button>
             </div>
           </div>
         </div>
       </nav>
 
-      <div className="flex">
+      <div className="flex max-w-8xl mx-auto">
         {/* Sidebar */}
-        <aside className="w-64 bg-white min-h-screen border-r border-gray-200 p-6">
-          <nav className="space-y-2">
+        <aside className="w-64 bg-white border-r border-primary-100 min-h-[calc(100vh-73px)] px-6 py-8">
+          <nav className="space-y-1.5">
             {navItems.map((item) => (
               <Link
                 key={item.path}
                 to={item.path}
-                className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
+                className={`flex items-center gap-3 px-4 py-3 rounded-md transition-all duration-150 ${
                   location.pathname === item.path
-                    ? 'bg-primary-50 text-primary-600 font-semibold'
-                    : 'text-gray-600 hover:bg-gray-50'
+                    ? 'bg-primary-900 text-white'
+                    : 'text-primary-600 hover:bg-primary-100 hover:text-primary-900'
                 }`}
               >
-                <span className="text-xl">{item.icon}</span>
-                <span>{item.label}</span>
+                {item.icon}
+                <span className="text-sm font-medium">{item.label}</span>
               </Link>
             ))}
           </nav>
         </aside>
 
         {/* Main Content */}
-        <main className="flex-1 p-8">
-          <div className="max-w-7xl mx-auto">
+        <main className="flex-1 px-12 py-12">
+          <div className="max-w-6xl mx-auto">
             {children}
           </div>
         </main>

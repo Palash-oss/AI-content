@@ -21,23 +21,24 @@ const Login = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary-50 to-accent-50 flex items-center justify-center px-6">
+    <div className="min-h-screen bg-primary-50 flex items-center justify-center px-6">
       <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3 }}
         className="card max-w-md w-full"
       >
-        <div className="text-center mb-8">
-          <Link to="/" className="text-3xl font-bold gradient-text inline-block mb-2">
+        <div className="text-center mb-10">
+          <Link to="/" className="text-xl font-semibold tracking-tight inline-block mb-6 text-primary-900">
             ContentAI
           </Link>
-          <h2 className="text-2xl font-bold">Welcome Back</h2>
-          <p className="text-gray-600">Sign in to your account</p>
+          <h2 className="text-2xl font-semibold tracking-tight mb-2 text-primary-900">Welcome Back</h2>
+          <p className="text-primary-600">Sign in to your account</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form onSubmit={handleSubmit} className="space-y-5">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-primary-900 mb-2">
               Email Address
             </label>
             <input
@@ -51,7 +52,7 @@ const Login = () => {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-primary-900 mb-2">
               Password
             </label>
             <input
@@ -73,10 +74,10 @@ const Login = () => {
           </button>
         </form>
 
-        <div className="mt-6 text-center">
-          <p className="text-gray-600">
+        <div className="mt-8 text-center">
+          <p className="text-primary-600 text-sm">
             Don't have an account?{' '}
-            <Link to="/register" className="text-primary-600 font-semibold hover:text-primary-700">
+            <Link to="/register" className="text-primary-900 font-medium hover:underline">
               Sign up
             </Link>
           </p>

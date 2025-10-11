@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { brandAPI } from '../services/api'
 import DashboardLayout from '../components/DashboardLayout'
 import toast from 'react-hot-toast'
+import { Lightbulb } from 'lucide-react'
 
 const BrandVoice = () => {
   const [formData, setFormData] = useState({
@@ -47,9 +48,9 @@ const BrandVoice = () => {
 
   return (
     <DashboardLayout>
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold mb-2">Brand Voice</h1>
-        <p className="text-gray-600">Define your brand's unique voice and tone</p>
+      <div className="mb-12">
+        <h1 className="text-3xl font-semibold tracking-tight mb-2 text-primary-900">Brand Voice</h1>
+        <p className="text-primary-600">Define your brand's unique voice and tone</p>
       </div>
 
       <div className="grid lg:grid-cols-3 gap-8">
@@ -57,7 +58,7 @@ const BrandVoice = () => {
           <form onSubmit={handleSubmit} className="card">
             <div className="space-y-6">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-primary-900 mb-2">
                   Brand Tone <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -72,7 +73,7 @@ const BrandVoice = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-primary-900 mb-2">
                   Writing Style <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -87,7 +88,7 @@ const BrandVoice = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-primary-900 mb-2">
                   Key Messaging
                 </label>
                 <textarea
@@ -101,7 +102,7 @@ const BrandVoice = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-primary-900 mb-2">
                   Target Audience
                 </label>
                 <input
@@ -115,7 +116,7 @@ const BrandVoice = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-primary-900 mb-2">
                   Brand Keywords
                 </label>
                 <input
@@ -141,22 +142,25 @@ const BrandVoice = () => {
 
         <div>
           <div className="card bg-primary-50">
-            <h3 className="font-bold text-lg mb-4">💡 Tips</h3>
-            <ul className="space-y-3 text-sm text-gray-700">
-              <li className="flex items-start">
-                <span className="mr-2">•</span>
+            <div className="flex items-center gap-2 mb-6">
+              <Lightbulb className="w-5 h-5 text-primary-900" />
+              <h3 className="font-semibold text-lg text-primary-900">Tips</h3>
+            </div>
+            <ul className="space-y-4 text-sm text-primary-700 leading-relaxed">
+              <li className="flex items-start gap-3">
+                <span className="text-primary-400 mt-0.5">•</span>
                 <span>Be specific about your brand's personality</span>
               </li>
-              <li className="flex items-start">
-                <span className="mr-2">•</span>
+              <li className="flex items-start gap-3">
+                <span className="text-primary-400 mt-0.5">•</span>
                 <span>Include examples of how you want to sound</span>
               </li>
-              <li className="flex items-start">
-                <span className="mr-2">•</span>
+              <li className="flex items-start gap-3">
+                <span className="text-primary-400 mt-0.5">•</span>
                 <span>Define your target audience clearly</span>
               </li>
-              <li className="flex items-start">
-                <span className="mr-2">•</span>
+              <li className="flex items-start gap-3">
+                <span className="text-primary-400 mt-0.5">•</span>
                 <span>List keywords that represent your brand</span>
               </li>
             </ul>

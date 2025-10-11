@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom'
 import { contentAPI, templatesAPI } from '../services/api'
 import DashboardLayout from '../components/DashboardLayout'
 import toast from 'react-hot-toast'
-import { FiCopy, FiRefreshCw, FiSave } from 'react-icons/fi'
+import { Copy, Sparkles } from 'lucide-react'
 
 const ContentGenerator = () => {
   const { templateId } = useParams()
@@ -102,11 +102,11 @@ const ContentGenerator = () => {
 
   return (
     <DashboardLayout>
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold mb-2">
+      <div className="mb-12">
+        <h1 className="text-3xl font-semibold tracking-tight mb-2 text-primary-900">
           {template ? template.name : 'Generate Content'}
         </h1>
-        <p className="text-gray-600">
+        <p className="text-primary-600">
           {template ? template.description : 'Create AI-powered content'}
         </p>
       </div>
@@ -114,12 +114,12 @@ const ContentGenerator = () => {
       <div className="grid lg:grid-cols-2 gap-8">
         {/* Input Form */}
         <div className="card">
-          <h3 className="font-bold text-xl mb-6">Input</h3>
-          <div className="space-y-4">
+          <h3 className="font-semibold text-lg mb-6 text-primary-900">Input</h3>
+          <div className="space-y-5">
             {template ? (
               template.fields.map(field => (
                 <div key={field.name}>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-primary-900 mb-2">
                     {field.label} {field.required && <span className="text-red-500">*</span>}
                   </label>
                   {renderField(field)}
@@ -127,7 +127,7 @@ const ContentGenerator = () => {
               ))
             ) : (
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-primary-900 mb-2">
                   Your Prompt
                 </label>
                 <textarea
@@ -143,9 +143,19 @@ const ContentGenerator = () => {
             <button
               onClick={generateContent}
               disabled={loading}
-              className="w-full btn-primary disabled:opacity-50"
+              className="w-full btn-primary disabled:opacity-50 flex items-center justify-center gap-2"
             >
-              {loading ? 'Generating...' : 'Generate Content'}
+              {loading ? (
+                <>
+                  <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></div>
+                  Generating...
+                </>
+              ) : (
+                <>
+                  <Sparkles className="w-4 h-4" />
+                  Generate Content
+                </>
+              )}
             </button>
           </div>
         </div>
@@ -153,23 +163,24 @@ const ContentGenerator = () => {
         {/* Output */}
         <div className="card">
           <div className="flex justify-between items-center mb-6">
-            <h3 className="font-bold text-xl">Generated Content</h3>
+            <h3 className="font-semibold text-lg text-primary-900">Generated Content</h3>
             {generatedContent && (
               <button
                 onClick={copyToClipboard}
-                className="px-4 py-2 text-primary-600 hover:text-primary-700 flex items-center gap-2"
+                className="flex items-center gap-2 px-4 py-2 text-primary-700 hover:text-primary-900 hover:bg-primary-50 rounded-md transition-colors"
               >
-                <FiCopy /> Copy
+                <Copy className="w-4 h-4" />
+                <span className="text-sm font-medium">Copy</span>
               </button>
             )}
           </div>
           
           {generatedContent ? (
-            <div className="bg-gray-50 rounded-lg p-6 min-h-[400px] whitespace-pre-wrap">
+            <div className="bg-primary-50 border border-primary-100 rounded-md p-6 min-h-[400px] whitespace-pre-wrap text-primary-900 text-sm leading-relaxed">
               {generatedContent}
             </div>
           ) : (
-            <div className="bg-gray-50 rounded-lg p-6 min-h-[400px] flex items-center justify-center text-gray-400">
+            <div className="bg-primary-50 border border-primary-100 rounded-md p-6 min-h-[400px] flex items-center justify-center text-primary-400">
               Generated content will appear here...
             </div>
           )}

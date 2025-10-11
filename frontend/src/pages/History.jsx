@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { contentAPI } from '../services/api'
 import DashboardLayout from '../components/DashboardLayout'
 import toast from 'react-hot-toast'
-import { FiCopy, FiTrash2 } from 'react-icons/fi'
+import { Copy, Trash2 } from 'lucide-react'
 
 const History = () => {
   const [content, setContent] = useState([])
@@ -43,50 +43,50 @@ const History = () => {
 
   return (
     <DashboardLayout>
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold mb-2">Content History</h1>
-        <p className="text-gray-600">View and manage your generated content</p>
+      <div className="mb-12">
+        <h1 className="text-3xl font-semibold tracking-tight mb-2 text-primary-900">Content History</h1>
+        <p className="text-primary-600">View and manage your generated content</p>
       </div>
 
       {loading ? (
-        <div className="text-center py-12">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto"></div>
+        <div className="text-center py-20">
+          <div className="animate-spin rounded-full h-10 w-10 border-2 border-primary-900 border-t-transparent mx-auto"></div>
         </div>
       ) : content.length === 0 ? (
-        <div className="card text-center py-12">
-          <p className="text-gray-500 text-lg">No content generated yet</p>
-          <p className="text-gray-400 mt-2">Start creating content to see it here</p>
+        <div className="card text-center py-16">
+          <p className="text-primary-700 text-lg font-medium mb-2">No content generated yet</p>
+          <p className="text-primary-500">Start creating content to see it here</p>
         </div>
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-4">
           {content.map((item) => (
             <div key={item.id} className="card">
-              <div className="flex justify-between items-start mb-4">
+              <div className="flex justify-between items-start mb-6">
                 <div>
-                  <h3 className="font-bold text-lg">{item.prompt}</h3>
-                  <p className="text-sm text-gray-500">
+                  <h3 className="font-semibold text-lg text-primary-900 mb-1">{item.prompt}</h3>
+                  <p className="text-sm text-primary-500">
                     {new Date(item.createdAt).toLocaleString()}
                   </p>
                 </div>
                 <div className="flex gap-2">
                   <button
                     onClick={() => copyContent(item.content)}
-                    className="p-2 text-primary-600 hover:bg-primary-50 rounded-lg transition-colors"
+                    className="p-2 text-primary-700 hover:bg-primary-50 rounded-md transition-colors"
                     title="Copy content"
                   >
-                    <FiCopy />
+                    <Copy className="w-4 h-4" />
                   </button>
                   <button
                     onClick={() => deleteContent(item.id)}
-                    className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                    className="p-2 text-red-600 hover:bg-red-50 rounded-md transition-colors"
                     title="Delete content"
                   >
-                    <FiTrash2 />
+                    <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
               </div>
-              <div className="bg-gray-50 rounded-lg p-4 max-h-40 overflow-y-auto">
-                <p className="text-gray-700 whitespace-pre-wrap">{item.content}</p>
+              <div className="bg-primary-50 border border-primary-100 rounded-md p-5 max-h-40 overflow-y-auto">
+                <p className="text-primary-900 text-sm whitespace-pre-wrap leading-relaxed">{item.content}</p>
               </div>
             </div>
           ))}

@@ -1,26 +1,26 @@
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { FiZap, FiTarget, FiTrendingUp, FiUsers, FiCheck } from 'react-icons/fi'
+import { Zap, Target, TrendingUp, Users, Check, Sparkles, FileText, Mail } from 'lucide-react'
 
 const LandingPage = () => {
   const features = [
     {
-      icon: <FiZap className="w-8 h-8" />,
+      icon: <Zap className="w-5 h-5" />,
       title: 'Lightning Fast Creation',
       description: 'Generate high-quality content in seconds with AI-powered tools'
     },
     {
-      icon: <FiTarget className="w-8 h-8" />,
+      icon: <Target className="w-5 h-5" />,
       title: 'Brand Voice Consistency',
       description: 'Maintain your unique brand voice across all content'
     },
     {
-      icon: <FiTrendingUp className="w-8 h-8" />,
+      icon: <TrendingUp className="w-5 h-5" />,
       title: 'Scale Your Content',
       description: 'Create more content faster without sacrificing quality'
     },
     {
-      icon: <FiUsers className="w-8 h-8" />,
+      icon: <Users className="w-5 h-5" />,
       title: 'Collaborate Seamlessly',
       description: 'Work together with your team in real-time'
     }
@@ -32,44 +32,46 @@ const LandingPage = () => {
   ]
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white">
+    <div className="min-h-screen bg-primary-50">
       {/* Navigation */}
-      <nav className="container mx-auto px-6 py-6">
-        <div className="flex justify-between items-center">
-          <div className="text-3xl font-bold gradient-text">
-            ContentAI
-          </div>
-          <div className="space-x-4">
-            <Link to="/login" className="px-6 py-2 text-primary-600 font-semibold hover:text-primary-700">
-              Login
+      <nav className="border-b border-primary-100 bg-white/80 backdrop-blur-md sticky top-0 z-50">
+        <div className="max-w-7xl mx-auto container-padding py-5">
+          <div className="flex justify-between items-center">
+            <Link to="/" className="text-xl font-semibold tracking-tight text-primary-900">
+              ContentAI
             </Link>
-            <Link to="/register" className="btn-primary">
-              Get Started
-            </Link>
+            <div className="flex items-center gap-3">
+              <Link to="/login" className="btn-ghost">
+                Sign in
+              </Link>
+              <Link to="/register" className="btn-primary">
+                Get Started
+              </Link>
+            </div>
           </div>
         </div>
       </nav>
 
       {/* Hero Section */}
-      <section className="container mx-auto px-6 py-20 text-center">
+      <section className="max-w-7xl mx-auto container-padding section-spacing">
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
+          transition={{ duration: 0.4 }}
+          className="max-w-4xl mx-auto text-center"
         >
-          <h1 className="text-6xl md:text-7xl font-bold mb-6">
-            The Agentic Platform That
-            <span className="gradient-text"> Transforms Marketing</span>
+          <h1 className="text-5xl md:text-7xl font-semibold tracking-tight mb-8 text-primary-900 leading-tight">
+            The Agentic Platform That Transforms Marketing
           </h1>
-          <p className="text-xl md:text-2xl text-gray-600 mb-10 max-w-3xl mx-auto">
+          <p className="text-lg md:text-xl text-primary-600 mb-12 leading-relaxed max-w-2xl mx-auto">
             Create authentic, on-brand content at scale with AI-powered intelligent workspace 
             designed for modern marketing teams
           </p>
           <div className="flex gap-4 justify-center">
-            <Link to="/register" className="btn-primary text-lg px-8 py-4">
+            <Link to="/register" className="btn-primary">
               Start Creating Free
             </Link>
-            <Link to="/templates" className="btn-secondary text-lg px-8 py-4">
+            <Link to="/templates" className="btn-secondary">
               Explore Templates
             </Link>
           </div>
@@ -77,10 +79,12 @@ const LandingPage = () => {
       </section>
 
       {/* Features Section */}
-      <section className="container mx-auto px-6 py-20">
-        <div className="text-center mb-16">
-          <h2 className="text-4xl font-bold mb-4">Why Modern Marketing Teams Love ContentAI</h2>
-          <p className="text-xl text-gray-600">
+      <section className="max-w-7xl mx-auto container-padding section-spacing bg-white">
+        <div className="text-center mb-20">
+          <h2 className="text-3xl md:text-4xl font-semibold tracking-tight mb-4 text-primary-900">
+            Why Modern Marketing Teams Love ContentAI
+          </h2>
+          <p className="text-lg text-primary-600 max-w-2xl mx-auto">
             Give your team the freedom to create, the confidence to move fast, and the clarity to succeed
           </p>
         </div>
@@ -89,33 +93,38 @@ const LandingPage = () => {
           {features.map((feature, index) => (
             <motion.div
               key={index}
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 10 }}
               whileInView={{ opacity: 1, y: 0 }}
-              transition={{ delay: index * 0.1 }}
-              className="card text-center"
+              viewport={{ once: true }}
+              transition={{ delay: index * 0.05, duration: 0.3 }}
+              className="text-left"
             >
-              <div className="text-primary-600 mb-4 flex justify-center">
+              <div className="inline-flex items-center justify-center w-10 h-10 rounded-md bg-primary-900 text-white mb-6">
                 {feature.icon}
               </div>
-              <h3 className="text-xl font-bold mb-2">{feature.title}</h3>
-              <p className="text-gray-600">{feature.description}</p>
+              <h3 className="text-lg font-semibold mb-3 text-primary-900">{feature.title}</h3>
+              <p className="text-primary-600 text-sm leading-relaxed">{feature.description}</p>
             </motion.div>
           ))}
         </div>
       </section>
 
       {/* Content Engine Section */}
-      <section className="bg-gradient-to-r from-primary-600 to-accent-600 py-20">
-        <div className="container mx-auto px-6 text-center text-white">
-          <h2 className="text-4xl font-bold mb-6">An Always-On Content Engine Powered by AI</h2>
-          <p className="text-xl mb-10 max-w-3xl mx-auto">
-            Whether it's one asset or one thousand, ContentAI reduces friction across the entire 
-            content lifecycle, enabling faster creation, quicker reviews, and more campaigns out the door
-          </p>
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4 max-w-4xl mx-auto">
+      <section className="bg-primary-900 section-spacing">
+        <div className="max-w-7xl mx-auto container-padding text-center">
+          <div className="max-w-3xl mx-auto">
+            <h2 className="text-3xl md:text-4xl font-semibold tracking-tight mb-6 text-white">
+              An Always-On Content Engine Powered by AI
+            </h2>
+            <p className="text-lg text-primary-300 mb-16 leading-relaxed">
+              Whether it's one asset or one thousand, ContentAI reduces friction across the entire 
+              content lifecycle, enabling faster creation, quicker reviews, and more campaigns out the door
+            </p>
+          </div>
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-3 max-w-4xl mx-auto">
             {templates.map((template, index) => (
-              <div key={index} className="bg-white/10 backdrop-blur-sm rounded-lg px-4 py-3 flex items-center justify-center">
-                <FiCheck className="mr-2" />
+              <div key={index} className="bg-white/5 border border-white/10 rounded-md px-5 py-3.5 flex items-center justify-center text-primary-100 text-sm">
+                <Check className="mr-2.5 w-4 h-4" />
                 <span>{template}</span>
               </div>
             ))}
@@ -124,11 +133,13 @@ const LandingPage = () => {
       </section>
 
       {/* Brand Voice Section */}
-      <section className="container mx-auto px-6 py-20">
-        <div className="grid md:grid-cols-2 gap-12 items-center">
+      <section className="max-w-7xl mx-auto container-padding section-spacing">
+        <div className="grid md:grid-cols-2 gap-20 items-center">
           <div>
-            <h2 className="text-4xl font-bold mb-6">Create a Brand to Remember</h2>
-            <p className="text-xl text-gray-600 mb-6">
+            <h2 className="text-3xl md:text-4xl font-semibold tracking-tight mb-6 text-primary-900">
+              Create a Brand to Remember
+            </h2>
+            <p className="text-lg text-primary-600 mb-10 leading-relaxed">
               Built-in voice, tone, and audience insights help your team create content that's 
               resonant, consistent—and unmistakably you. Because speed should never come at the 
               cost of authenticity.
@@ -138,26 +149,32 @@ const LandingPage = () => {
             </Link>
           </div>
           <div className="card">
-            <div className="space-y-4">
-              <div className="flex items-start">
-                <FiCheck className="text-green-500 mr-3 mt-1 flex-shrink-0" />
+            <div className="space-y-8">
+              <div className="flex items-start gap-4">
+                <div className="flex-shrink-0 w-5 h-5 rounded-full bg-sage-500 flex items-center justify-center mt-0.5">
+                  <Check className="w-3 h-3 text-white" />
+                </div>
                 <div>
-                  <h4 className="font-semibold mb-1">Consistent Brand Voice</h4>
-                  <p className="text-gray-600">Define your brand voice once, apply it everywhere</p>
+                  <h4 className="font-semibold mb-2 text-primary-900">Consistent Brand Voice</h4>
+                  <p className="text-primary-600 text-sm leading-relaxed">Define your brand voice once, apply it everywhere</p>
                 </div>
               </div>
-              <div className="flex items-start">
-                <FiCheck className="text-green-500 mr-3 mt-1 flex-shrink-0" />
+              <div className="flex items-start gap-4">
+                <div className="flex-shrink-0 w-5 h-5 rounded-full bg-sage-500 flex items-center justify-center mt-0.5">
+                  <Check className="w-3 h-3 text-white" />
+                </div>
                 <div>
-                  <h4 className="font-semibold mb-1">Audience Insights</h4>
-                  <p className="text-gray-600">Create content tailored to your specific audience</p>
+                  <h4 className="font-semibold mb-2 text-primary-900">Audience Insights</h4>
+                  <p className="text-primary-600 text-sm leading-relaxed">Create content tailored to your specific audience</p>
                 </div>
               </div>
-              <div className="flex items-start">
-                <FiCheck className="text-green-500 mr-3 mt-1 flex-shrink-0" />
+              <div className="flex items-start gap-4">
+                <div className="flex-shrink-0 w-5 h-5 rounded-full bg-sage-500 flex items-center justify-center mt-0.5">
+                  <Check className="w-3 h-3 text-white" />
+                </div>
                 <div>
-                  <h4 className="font-semibold mb-1">Quality Control</h4>
-                  <p className="text-gray-600">Maintain high standards across all content</p>
+                  <h4 className="font-semibold mb-2 text-primary-900">Quality Control</h4>
+                  <p className="text-primary-600 text-sm leading-relaxed">Maintain high standards across all content</p>
                 </div>
               </div>
             </div>
@@ -166,26 +183,28 @@ const LandingPage = () => {
       </section>
 
       {/* CTA Section */}
-      <section className="container mx-auto px-6 py-20 text-center">
-        <div className="card max-w-4xl mx-auto bg-gradient-to-r from-primary-50 to-accent-50">
-          <h2 className="text-4xl font-bold mb-4">Ready to Transform Your Content Creation?</h2>
-          <p className="text-xl text-gray-600 mb-8">
+      <section className="max-w-5xl mx-auto container-padding section-spacing text-center">
+        <div className="card bg-primary-50">
+          <h2 className="text-3xl md:text-4xl font-semibold tracking-tight mb-4 text-primary-900">
+            Ready to Transform Your Content Creation?
+          </h2>
+          <p className="text-lg text-primary-600 mb-10 max-w-2xl mx-auto leading-relaxed">
             Join thousands of marketing teams using ContentAI to create better content, faster
           </p>
-          <Link to="/register" className="btn-primary text-lg px-8 py-4">
+          <Link to="/register" className="btn-primary inline-block">
             Start Creating for Free
           </Link>
         </div>
       </section>
 
       {/* Footer */}
-      <footer className="bg-gray-900 text-white py-12">
-        <div className="container mx-auto px-6 text-center">
-          <div className="text-2xl font-bold mb-4 gradient-text">ContentAI</div>
-          <p className="text-gray-400">
+      <footer className="border-t border-primary-100 py-16">
+        <div className="max-w-7xl mx-auto container-padding text-center">
+          <div className="text-xl font-semibold mb-3 text-primary-900">ContentAI</div>
+          <p className="text-primary-600 mb-6">
             AI-powered content generation platform for modern marketers
           </p>
-          <p className="text-gray-500 mt-4">
+          <p className="text-primary-400 text-sm">
             © 2025 ContentAI. All rights reserved.
           </p>
         </div>
