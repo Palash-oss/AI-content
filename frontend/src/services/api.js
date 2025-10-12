@@ -83,6 +83,9 @@ export const imageAPI = {
   delete: (id) => api.delete(`/api/images/${id}`),
 }
 
+// Add alias for consistency
+export const imagesAPI = imageAPI
+
 // Market Research API
 export const marketResearchAPI = {
   analyze: (data) => api.post('/api/market-research/analyze', data),
@@ -95,6 +98,9 @@ export const influencerAPI = {
   generate: (data) => api.post('/api/influencer/generate', data),
   getHistory: () => api.get('/api/influencer/history'),
 }
+
+// Add alias for consistency
+export const influencerOutreachAPI = influencerAPI
 
 // Sponsorship API (alias for events/sponsorship)
 export const sponsorshipAPI = {

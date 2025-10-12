@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import toast from 'react-hot-toast'
 import { auth } from '../config/firebase'
 import DashboardLayout from '../components/DashboardLayout'
+import { useCampaign } from '../contexts/CampaignContext'
 import { 
   TrendingUp, 
   Search, 
@@ -15,7 +16,8 @@ import {
   Download,
   Users,
   Target,
-  ArrowUpRight
+  ArrowUpRight,
+  Sparkles
 } from 'lucide-react'
 
 const MarketResearch = () => {
@@ -38,8 +40,85 @@ const MarketResearch = () => {
   const [trendingTopics, setTrendingTopics] = useState([])
   const [searchQuery, setSearchQuery] = useState('')
   const [searchResults, setSearchResults] = useState(null)
+  
+  // Get campaign context
+  const { activeCampaign, isAutoFillEnabled } = useCampaign()
 
-  // Removed automatic loading - data loads when user interacts
+  // Auto-populate search query from campaign
+  useEffect(() => {
+    if (activeCampaign && isAutoFillEnabled) {
+      // Extract keywords from campaign
+      const keywords = extractCampaignKeywords(activeCampaign)
+      if (keywords && activeTab === 'search') {
+        setSearchQuery(keywords)
+      }
+    }
+  }, [activeCampaign, isAutoFillEnabled, activeTab])
+
+  // Auto-load dashboard when campaign is active
+  useEffect(() => {
+    if (activeCampaign && activeTab === 'dashboard') {
+      loadCampaignDashboard()
+    }
+  }, [activeCampaign, activeTab])
+
+  const extractCampaignKeywords = (campaign) => {
+    if (!campaign) return ''
+    
+    // Extract key terms from campaign name, overview, and strategy
+    const text = `${campaign.campaign_name} ${campaign.overview} ${campaign.strategy}`.toLowerCase()
+    
+    // Remove common words and extract meaningful keywords
+    const stopWords = ['the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for', 'of', 'with', 'by', 'from', 'as', 'is', 'was', 'are', 'were', 'be', 'been', 'being', 'have', 'has', 'had', 'do', 'does', 'did', 'will', 'would', 'should', 'could', 'may', 'might', 'must', 'can', 'this', 'that', 'these', 'those']
+    
+    const words = text.match(/\b[a-z]{4,}\b/g) || []
+    const filteredWords = words.filter(word => !stopWords.includes(word))
+    
+    // Get unique words and take top ones
+    const uniqueWords = [...new Set(filteredWords)].slice(0, 5)
+    
+    return uniqueWords.join(' ')
+  }
+
+  const loadCampaignDashboard = async () => {
+    if (!activeCampaign) return
+    
+    setLoading(true)
+    try {
+      const token = await auth.currentUser?.getIdToken()
+      
+      // Research campaign topics
+      const keywords = extractCampaignKeywords(activeCampaign)
+      
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/api/market-research/campaign-analysis`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          campaign_name: activeCampaign.campaign_name,
+          overview: activeCampaign.overview,
+          strategy: activeCampaign.strategy,
+          keywords: keywords.split(' ').filter(k => k.length > 0)
+        })
+      })
+      
+      if (response.ok) {
+        const data = await response.json()
+        setDashboardData(data.data)
+        toast.success(`Analyzed campaign: ${activeCampaign.campaign_name}`)
+      } else {
+        // Fallback to regular dashboard
+        await loadDashboardData()
+      }
+    } catch (error) {
+      console.error('Error loading campaign dashboard:', error)
+      await loadDashboardData()
+    } finally {
+      setLoading(false)
+    }
+  }
 
   const loadDashboardData = async () => {
     setLoading(true)
@@ -58,10 +137,8 @@ const MarketResearch = () => {
           top_trends: data.data.top_trends || []
         })
       }
-      // Don't show error toast on initial load, just silently fail
     } catch (error) {
       console.log('Dashboard data not available yet')
-      // Keep default initialization
     } finally {
       setLoading(false)
     }
@@ -71,18 +148,45 @@ const MarketResearch = () => {
     setLoading(true)
     try {
       const token = await auth.currentUser?.getIdToken()
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/api/market-research/trending-topics`, {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      })
       
-      if (response.ok) {
-        const data = await response.json()
-        setTrendingTopics(data.data)
-        toast.success(`Loaded ${data.count} trending topics`)
+      // If campaign is active, research campaign topics
+      if (activeCampaign && isAutoFillEnabled) {
+        const keywords = extractCampaignKeywords(activeCampaign)
+        
+        const response = await fetch(`${import.meta.env.VITE_API_URL}/api/market-research/campaign-trends`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            campaign_name: activeCampaign.campaign_name,
+            keywords: keywords.split(' ').filter(k => k.length > 0)
+          })
+        })
+        
+        if (response.ok) {
+          const data = await response.json()
+          setTrendingTopics(data.data)
+          toast.success(`Loaded trends for: ${activeCampaign.campaign_name}`)
+        } else {
+          throw new Error('Failed to load campaign trends')
+        }
       } else {
-        toast.error('Failed to load trending topics')
+        // Regular trending topics
+        const response = await fetch(`${import.meta.env.VITE_API_URL}/api/market-research/trending-topics`, {
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        })
+        
+        if (response.ok) {
+          const data = await response.json()
+          setTrendingTopics(data.data)
+          toast.success(`Loaded ${data.count} trending topics`)
+        } else {
+          toast.error('Failed to load trending topics')
+        }
       }
     } catch (error) {
       console.error('Error loading trending topics:', error)
@@ -101,22 +205,34 @@ const MarketResearch = () => {
     setLoading(true)
     try {
       const token = await auth.currentUser?.getIdToken()
+      
+      // Include campaign context if available
+      const requestBody = {
+        search_query: searchQuery,
+        num_results: 10
+      }
+      
+      if (activeCampaign && isAutoFillEnabled) {
+        requestBody.campaign_context = {
+          campaign_name: activeCampaign.campaign_name,
+          overview: activeCampaign.overview,
+          strategy: activeCampaign.strategy
+        }
+      }
+      
       const response = await fetch(`${import.meta.env.VITE_API_URL}/api/market-research/web-scraping`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify({
-          search_query: searchQuery,
-          num_results: 10
-        })
+        body: JSON.stringify(requestBody)
       })
       
       if (response.ok) {
         const data = await response.json()
         setSearchResults(data.data)
-        toast.success(`Scraped ${data.pages_scraped} pages`)
+        toast.success(`Scraped ${data.pages_scraped} pages${activeCampaign ? ` for ${activeCampaign.campaign_name}` : ''}`)
         setActiveTab('results')
       } else {
         toast.error('Failed to perform web scraping')
@@ -199,10 +315,23 @@ const MarketResearch = () => {
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">Market Research</h1>
-          <p className="text-gray-600">
-            Analyze market trends, research competitors, and discover opportunities
-          </p>
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900 mb-2">Market Research</h1>
+              <p className="text-gray-600">
+                Analyze market trends, research competitors, and discover opportunities
+              </p>
+            </div>
+            {activeCampaign && isAutoFillEnabled && (
+              <div className="flex items-center space-x-2 px-4 py-2 bg-primary-50 border border-primary-200 rounded-lg">
+                <Sparkles className="w-5 h-5 text-primary-600" />
+                <div className="text-sm">
+                  <div className="font-medium text-primary-900">Campaign Active</div>
+                  <div className="text-primary-600">{activeCampaign.campaign_name}</div>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Navigation Tabs */}
@@ -232,14 +361,18 @@ const MarketResearch = () => {
         {activeTab === 'dashboard' && (
           <div className="space-y-8">
             <div className="flex justify-between items-center">
-              <h2 className="text-2xl font-bold text-gray-900">Market Overview</h2>
+              <h2 className="text-2xl font-bold text-gray-900">
+                {activeCampaign && isAutoFillEnabled 
+                  ? `Campaign Insights: ${activeCampaign.campaign_name}` 
+                  : 'Market Overview'}
+              </h2>
               <button
-                onClick={loadDashboardData}
+                onClick={activeCampaign && isAutoFillEnabled ? loadCampaignDashboard : loadDashboardData}
                 disabled={loading}
                 className="flex items-center space-x-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50"
               >
                 <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-                <span>Refresh</span>
+                <span>{activeCampaign && isAutoFillEnabled ? 'Analyze Campaign' : 'Refresh'}</span>
               </button>
             </div>
 
@@ -300,7 +433,9 @@ const MarketResearch = () => {
 
                 {/* Top Trends Preview */}
                 <div className="bg-white rounded-xl p-6 shadow-lg">
-                  <h3 className="text-xl font-bold text-gray-900 mb-4">Top Trends</h3>
+                  <h3 className="text-xl font-bold text-gray-900 mb-4">
+                    {activeCampaign && isAutoFillEnabled ? 'Campaign-Related Trends' : 'Top Trends'}
+                  </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {dashboardData.top_trends.slice(0, 6).map((trend, index) => (
                       <TrendCard key={index} trend={trend} index={index} />
@@ -316,7 +451,11 @@ const MarketResearch = () => {
         {activeTab === 'trends' && (
           <div className="space-y-6">
             <div className="flex justify-between items-center">
-              <h2 className="text-2xl font-bold text-gray-900">Trending Topics</h2>
+              <h2 className="text-2xl font-bold text-gray-900">
+                {activeCampaign && isAutoFillEnabled 
+                  ? `Trends for: ${activeCampaign.campaign_name}` 
+                  : 'Trending Topics'}
+              </h2>
               <button
                 onClick={loadTrendingTopics}
                 disabled={loading}
@@ -327,7 +466,7 @@ const MarketResearch = () => {
                 ) : (
                   <TrendingUp className="w-4 h-4" />
                 )}
-                <span>Load Trends</span>
+                <span>{activeCampaign && isAutoFillEnabled ? 'Analyze Campaign' : 'Load Trends'}</span>
               </button>
             </div>
 
@@ -351,6 +490,9 @@ const MarketResearch = () => {
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Search Query
+                    {activeCampaign && isAutoFillEnabled && (
+                      <span className="ml-2 text-xs text-primary-600">(Auto-filled from campaign)</span>
+                    )}
                   </label>
                   <div className="flex space-x-4">
                     <input
@@ -376,7 +518,9 @@ const MarketResearch = () => {
                 </div>
                 
                 <div className="text-sm text-gray-600">
-                  Enter a topic or keyword to research. We'll scrape relevant web content and analyze trends.
+                  {activeCampaign && isAutoFillEnabled 
+                    ? `Researching topics related to your campaign: ${activeCampaign.campaign_name}`
+                    : 'Enter a topic or keyword to research. We\'ll scrape relevant web content and analyze trends.'}
                 </div>
               </div>
             </div>
