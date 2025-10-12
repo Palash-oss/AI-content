@@ -7,6 +7,7 @@ import toast from 'react-hot-toast'
 import { campaignsAPI } from '../services/api';
 import mermaid from 'mermaid'
 import MarkdownRenderer from '../components/MarkdownRenderer'
+import { useCampaign } from '../contexts/CampaignContext'
 
 // Initialize Mermaid with better styling and LARGER node dimensions
 mermaid.initialize({
@@ -47,6 +48,7 @@ const CampaignGenerator = () => {
   const [isSaved, setIsSaved] = useState(false)
   const mermaidRef = useRef(null)
   const containerRef = useRef(null)
+  const { setActiveCampaignData } = useCampaign()
 
   const campaignTypes = [
     'Product Launch',
@@ -147,6 +149,10 @@ const CampaignGenerator = () => {
         prompt
       });
       setCampaignData(response.data)
+      
+      // Set as active campaign
+      setActiveCampaignData(response.data)
+      
       toast.success('Campaign generated successfully!')
       setZoomLevel(0.8)
       setIsSaved(true)

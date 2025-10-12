@@ -1,355 +1,138 @@
 import { useState, useEffect } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { toast } from 'react-hot-toast'
 import DashboardLayout from '../components/DashboardLayout'
-import { contentAPI } from '../services/api'
-import toast from 'react-hot-toast'
-import MarkdownRenderer from '../components/MarkdownRenderer'
-import { motion } from 'framer-motion'
-import { FileText, MessageSquare, Mail, ShoppingBag, Megaphone, Video, FileCode, Globe, Copy, Download, Sparkles, ArrowLeft } from 'lucide-react'
+import { templatesAPI } from '../services/api'
+import { FileText, Sparkles } from 'lucide-react'
+import { useCampaign } from '../contexts/CampaignContext'
+import CampaignAutoFill from '../components/CampaignAutoFill'
 
 const TemplateGenerator = () => {
-  const { templateId } = useParams()
-  const navigate = useNavigate()
+  const [templateName, setTemplateName] = useState('')
+  const [description, setDescription] = useState('')
+  const [category, setCategory] = useState('social_media')
   const [loading, setLoading] = useState(false)
-  const [generatedContent, setGeneratedContent] = useState('')
-  const [formData, setFormData] = useState({
-    template: templateId,
-    topic: '',
-    tone: 'professional',
-    target_audience: '',
-    industry: '',
-    platform: 'general',
-    additional_context: ''
-  })
 
-  const templateConfig = {
-    blog: {
-      name: 'Blog Post',
-      icon: FileText,
-      fields: ['topic', 'tone', 'target_audience', 'industry', 'additional_context'],
-      placeholder: 'e.g., The Future of AI in Healthcare',
-      description: 'Create comprehensive, SEO-optimized blog posts'
-    },
-    social: {
-      name: 'Social Media Post',
-      icon: MessageSquare,
-      fields: ['topic', 'tone', 'platform', 'target_audience', 'additional_context'],
-      placeholder: 'e.g., Product launch announcement',
-      description: 'Craft engaging social media content',
-      platforms: ['Instagram', 'Facebook', 'Twitter', 'LinkedIn', 'TikTok']
-    },
-    email: {
-      name: 'Email Campaign',
-      icon: Mail,
-      fields: ['topic', 'tone', 'target_audience', 'additional_context'],
-      placeholder: 'e.g., Product launch email campaign',
-      description: 'Write compelling email campaigns'
-    },
-    product: {
-      name: 'Product Description',
-      icon: ShoppingBag,
-      fields: ['topic', 'tone', 'target_audience', 'industry', 'additional_context'],
-      placeholder: 'e.g., Premium wireless headphones',
-      description: 'Create persuasive product descriptions'
-    },
-    ad: {
-      name: 'Ad Copy',
-      icon: Megaphone,
-      fields: ['topic', 'tone', 'platform', 'target_audience', 'additional_context'],
-      placeholder: 'e.g., Summer sale campaign',
-      description: 'Generate high-converting ad copy',
-      platforms: ['Google Ads', 'Facebook Ads', 'Instagram Ads', 'LinkedIn Ads']
-    },
-    seo: {
-      name: 'SEO Content',
-      icon: Globe,
-      fields: ['topic', 'tone', 'target_audience', 'industry', 'additional_context'],
-      placeholder: 'e.g., Best project management tools 2024',
-      description: 'Create SEO-optimized content'
-    },
-    video: {
-      name: 'Video Script',
-      icon: Video,
-      fields: ['topic', 'tone', 'platform', 'target_audience', 'additional_context'],
-      placeholder: 'e.g., Product demo video',
-      description: 'Write engaging video scripts',
-      platforms: ['YouTube', 'TikTok', 'Instagram Reels', 'YouTube Shorts']
-    },
-    landing: {
-      name: 'Landing Page Copy',
-      icon: FileCode,
-      fields: ['topic', 'tone', 'target_audience', 'industry', 'additional_context'],
-      placeholder: 'e.g., SaaS product landing page',
-      description: 'Create high-converting landing page content'
-    }
-  }
-
-  const config = templateConfig[templateId] || templateConfig.blog
-  const Icon = config.icon
-
-  const tones = [
-    'professional', 'casual', 'friendly', 'authoritative', 
-    'enthusiastic', 'empathetic', 'humorous', 'inspirational'
-  ]
+  const { getAutoFillData, isAutoFillEnabled, activeCampaign } = useCampaign()
 
   useEffect(() => {
-    setFormData(prev => ({ ...prev, template: templateId }))
-  }, [templateId])
+    if (isAutoFillEnabled && activeCampaign) {
+      const autoFillData = getAutoFillData()
+      if (autoFillData) {
+        setTemplateName(`${autoFillData.campaign_name} Template` || '')
+        setDescription(autoFillData.overview || '')
+      }
+    }
+  }, [isAutoFillEnabled, activeCampaign])
+
+  const handleApplyAutoFill = (data) => {
+    setTemplateName(`${data.campaign_name} Template` || '')
+    setDescription(data.overview || '')
+    toast.success('Campaign data applied!')
+  }
 
   const handleGenerate = async (e) => {
     e.preventDefault()
     
-    if (!formData.topic) {
-      toast.error('Please enter a topic')
+    if (!templateName.trim() || !description.trim()) {
+      toast.error('Please fill in all fields')
       return
     }
 
     setLoading(true)
     try {
-      const response = await contentAPI.generate(formData)
-      setGeneratedContent(response.data.content)
-      toast.success('Content generated successfully!')
+      await templatesAPI.create({
+        name: templateName,
+        description: description,
+        category: category
+      })
+      toast.success('Template created successfully!')
+      setTemplateName('')
+      setDescription('')
     } catch (error) {
-      console.error('Generation error:', error)
-      toast.error(error.response?.data?.detail || 'Failed to generate content')
+      console.error('Template creation error:', error)
+      toast.error(error.response?.data?.detail || 'Failed to create template')
     } finally {
       setLoading(false)
     }
   }
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(generatedContent)
-    toast.success('Content copied to clipboard!')
-  }
-
-  const handleDownload = () => {
-    const blob = new Blob([generatedContent], { type: 'text/markdown' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `${formData.template}-${Date.now()}.md`
-    a.click()
-    toast.success('Content downloaded!')
-  }
-
   return (
     <DashboardLayout>
-      <div className="max-w-7xl mx-auto">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3 }}
-          className="mb-12"
-        >
-          <button
-            onClick={() => navigate('/templates')}
-            className="inline-flex items-center text-primary-600 hover:text-primary-900 mb-6 transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Back to Templates
-          </button>
-          
-          <div className="flex items-center gap-4 mb-4">
-            <div className="inline-flex items-center justify-center w-14 h-14 rounded-lg bg-primary-900 text-white">
-              <Icon className="w-7 h-7" />
-            </div>
+        <div className="mb-12">
+          <h1 className="text-3xl font-light tracking-tight text-gray-900 mb-3">
+            Create Template
+          </h1>
+          <p className="text-gray-500 text-sm font-light">
+            Design custom content templates for your campaigns
+          </p>
+        </div>
+
+        <CampaignAutoFill onApplyAutoFill={handleApplyAutoFill} />
+
+        <div className="bg-white rounded-2xl border border-gray-200 p-8 shadow-sm">
+          <form onSubmit={handleGenerate} className="space-y-6">
             <div>
-              <h1 className="text-3xl md:text-4xl font-semibold tracking-tight text-primary-900">
-                {config.name}
-              </h1>
-              <p className="text-lg text-primary-600 mt-1">{config.description}</p>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Template Name
+              </label>
+              <input
+                type="text"
+                value={templateName}
+                onChange={(e) => setTemplateName(e.target.value)}
+                placeholder="Enter template name..."
+                className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-gray-900 focus:border-transparent text-sm"
+                required
+              />
             </div>
-          </div>
-        </motion.div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {/* Input Form */}
-          <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.4, delay: 0.1 }}
-            className="card"
-          >
-            <form onSubmit={handleGenerate} className="space-y-6">
-              {/* Topic */}
-              {config.fields.includes('topic') && (
-                <div>
-                  <label className="block text-sm font-medium text-primary-900 mb-2">
-                    Topic <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.topic}
-                    onChange={(e) => setFormData({ ...formData, topic: e.target.value })}
-                    placeholder={config.placeholder}
-                    className="input-field"
-                    required
-                  />
-                </div>
-              )}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Description
+              </label>
+              <textarea
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Describe what this template is for..."
+                rows={6}
+                className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-gray-900 focus:border-transparent resize-none text-sm"
+                required
+              />
+            </div>
 
-              {/* Tone */}
-              {config.fields.includes('tone') && (
-                <div>
-                  <label className="block text-sm font-medium text-primary-900 mb-2">
-                    Tone
-                  </label>
-                  <select
-                    value={formData.tone}
-                    onChange={(e) => setFormData({ ...formData, tone: e.target.value })}
-                    className="input-field"
-                  >
-                    {tones.map((tone) => (
-                      <option key={tone} value={tone}>
-                        {tone.charAt(0).toUpperCase() + tone.slice(1)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              {/* Platform (conditional) */}
-              {config.fields.includes('platform') && config.platforms && (
-                <div>
-                  <label className="block text-sm font-medium text-primary-900 mb-2">
-                    Platform
-                  </label>
-                  <select
-                    value={formData.platform}
-                    onChange={(e) => setFormData({ ...formData, platform: e.target.value })}
-                    className="input-field"
-                  >
-                    {config.platforms.map((platform) => (
-                      <option key={platform} value={platform}>
-                        {platform}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              {/* Target Audience */}
-              {config.fields.includes('target_audience') && (
-                <div>
-                  <label className="block text-sm font-medium text-primary-900 mb-2">
-                    Target Audience
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.target_audience}
-                    onChange={(e) => setFormData({ ...formData, target_audience: e.target.value })}
-                    placeholder="e.g., Marketing professionals, 25-40 years"
-                    className="input-field"
-                  />
-                </div>
-              )}
-
-              {/* Industry */}
-              {config.fields.includes('industry') && (
-                <div>
-                  <label className="block text-sm font-medium text-primary-900 mb-2">
-                    Industry
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.industry}
-                    onChange={(e) => setFormData({ ...formData, industry: e.target.value })}
-                    placeholder="e.g., SaaS, E-commerce, Healthcare"
-                    className="input-field"
-                  />
-                </div>
-              )}
-
-              {/* Additional Context */}
-              {config.fields.includes('additional_context') && (
-                <div>
-                  <label className="block text-sm font-medium text-primary-900 mb-2">
-                    Additional Context
-                  </label>
-                  <textarea
-                    value={formData.additional_context}
-                    onChange={(e) => setFormData({ ...formData, additional_context: e.target.value })}
-                    placeholder="Any specific requirements, keywords, or details..."
-                    rows={4}
-                    className="input-field resize-none"
-                  />
-                </div>
-              )}
-
-              {/* Generate Button */}
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Category
+              </label>
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-gray-900 focus:border-transparent text-sm"
               >
-                {loading ? (
-                  <span className="flex items-center justify-center">
-                    <svg className="animate-spin h-5 w-5 mr-3" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                    </svg>
-                    Generating...
-                  </span>
-                ) : (
-                  <span className="flex items-center justify-center">
-                    <Sparkles className="w-5 h-5 mr-2" />
-                    Generate {config.name}
-                  </span>
-                )}
-              </button>
-            </form>
-          </motion.div>
-
-          {/* Output */}
-          <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.4, delay: 0.2 }}
-            className="card flex flex-col"
-          >
-            <div className="flex justify-between items-center mb-6">
-              <h2 className="text-lg font-semibold text-primary-900">Generated Content</h2>
-              {generatedContent && (
-                <div className="flex gap-2">
-                  <button
-                    onClick={handleCopy}
-                    className="inline-flex items-center px-4 py-2 text-sm font-medium bg-primary-50 hover:bg-primary-100 text-primary-900 rounded-lg transition-colors"
-                  >
-                    <Copy className="w-4 h-4 mr-2" />
-                    Copy
-                  </button>
-                  <button
-                    onClick={handleDownload}
-                    className="inline-flex items-center px-4 py-2 text-sm font-medium bg-primary-50 hover:bg-primary-100 text-primary-900 rounded-lg transition-colors"
-                  >
-                    <Download className="w-4 h-4 mr-2" />
-                    Download
-                  </button>
-                </div>
-              )}
+                <option value="social_media">Social Media</option>
+                <option value="email">Email</option>
+                <option value="blog">Blog</option>
+                <option value="ad_copy">Ad Copy</option>
+                <option value="other">Other</option>
+              </select>
             </div>
 
-            <div className="flex-1 min-h-[600px] max-h-[800px] overflow-y-auto border border-primary-100 rounded-lg p-8 bg-white">
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full px-6 py-4 bg-gray-900 text-white rounded-xl hover:bg-gray-800 disabled:bg-gray-300 disabled:cursor-not-allowed transition-all text-sm font-medium tracking-wide flex items-center justify-center gap-2"
+            >
               {loading ? (
-                <div className="flex items-center justify-center h-full">
-                  <div className="text-center">
-                    <div className="animate-spin rounded-full h-12 w-12 border-2 border-primary-900 border-t-transparent mx-auto mb-6"></div>
-                    <p className="text-primary-600 text-sm">Generating your {config.name.toLowerCase()}...</p>
-                  </div>
-                </div>
-              ) : generatedContent ? (
-                <MarkdownRenderer content={generatedContent} />
+                <>Creating...</>
               ) : (
-                <div className="flex items-center justify-center h-full">
-                  <div className="text-center">
-                    <Icon className="w-16 h-16 text-primary-200 mx-auto mb-4" />
-                    <p className="text-primary-400 text-sm">Your generated content will appear here</p>
-                  </div>
-                </div>
+                <>
+                  <Sparkles className="w-4 h-4" />
+                  Create Template
+                </>
               )}
-            </div>
-          </motion.div>
+            </button>
+          </form>
         </div>
       </div>
     </DashboardLayout>

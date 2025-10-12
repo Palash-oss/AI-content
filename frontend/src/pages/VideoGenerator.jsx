@@ -1,8 +1,10 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { toast } from 'react-hot-toast'
 import DashboardLayout from '../components/DashboardLayout'
 import { videoGeneratorAPI } from '../services/api'
 import { Film, Clock, Globe, Palette, Download, CheckCircle2, Circle, Mic } from 'lucide-react'
+import { useCampaign } from '../contexts/CampaignContext'
+import CampaignAutoFill from '../components/CampaignAutoFill'
 
 const VideoGenerator = () => {
   const [prompt, setPrompt] = useState('')
@@ -14,6 +16,8 @@ const VideoGenerator = () => {
   const [generatedVideo, setGeneratedVideo] = useState(null)
   const [progress, setProgress] = useState(0)
   const [currentStep, setCurrentStep] = useState('')
+
+  const { getAutoFillData, isAutoFillEnabled, activeCampaign } = useCampaign()
 
   const steps = [
     { label: 'Analyzing campaign', duration: 3000 },
@@ -31,6 +35,20 @@ const VideoGenerator = () => {
     { value: 'com.au', label: 'Australian English' },
     { value: 'ca', label: 'Canadian English' }
   ]
+
+  useEffect(() => {
+    if (isAutoFillEnabled && activeCampaign) {
+      const autoFillData = getAutoFillData()
+      if (autoFillData) {
+        setPrompt(autoFillData.campaignContext || '')
+      }
+    }
+  }, [isAutoFillEnabled, activeCampaign])
+
+  const handleApplyAutoFill = (data) => {
+    setPrompt(data.campaignContext || '')
+    toast.success('Campaign data applied!')
+  }
 
   const handleGenerate = async () => {
     if (!prompt.trim()) {
@@ -94,7 +112,7 @@ const VideoGenerator = () => {
 
   return (
     <DashboardLayout>
-      <div className="max-w-7xl mx-auto px-6 py-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
         <div className="mb-12">
           <h1 className="text-3xl font-light tracking-tight text-gray-900 mb-3">
@@ -104,6 +122,8 @@ const VideoGenerator = () => {
             Create professional marketing videos with AI-powered narration and visuals
           </p>
         </div>
+
+        <CampaignAutoFill onApplyAutoFill={handleApplyAutoFill} />
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {/* Input Section */}

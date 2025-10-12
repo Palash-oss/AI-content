@@ -1,6 +1,7 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
 import { Toaster } from 'react-hot-toast'
 import { AuthProvider, useAuth } from './context/AuthContext'
+import { CampaignProvider } from './contexts/CampaignContext'
 
 // Pages
 import LandingPage from './pages/LandingPage'
@@ -36,88 +37,90 @@ const ProtectedRoute = ({ children }) => {
 function App() {
   return (
     <AuthProvider>
-      <Router>
-        <Toaster 
-          position="top-right"
-          toastOptions={{
-            duration: 3000,
-            style: {
-              background: '#1a1a1a',
-              color: '#fff',
-            },
-          }}
-        />
-        <Routes>
-          <Route path="/" element={<LandingPage />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-          
-          <Route path="/dashboard" element={
-            <ProtectedRoute>
-              <Dashboard />
-            </ProtectedRoute>
-          } />
-          
-          <Route path="/templates" element={
-            <ProtectedRoute>
-              <Templates />
-            </ProtectedRoute>
-          } />
-          
-          <Route path="/generate" element={
-            <ProtectedRoute>
-              <CampaignGenerator />
-            </ProtectedRoute>
-          } />
-          
-          <Route path="/generate/:templateId" element={
-            <ProtectedRoute>
-              <ContentGenerator />
-            </ProtectedRoute>
-          } />
-          
-          <Route path="/brand-voice" element={
-            <ProtectedRoute>
-              <BrandVoice />
-            </ProtectedRoute>
-          } />
-          
-          <Route path="/history" element={
-            <ProtectedRoute>
-              <History />
-            </ProtectedRoute>
-          } />
-          
-          <Route path="/sponsorship" element={
-            <ProtectedRoute>
-              <EventsSponsorship />
-            </ProtectedRoute>
-          } />
-          
-          <Route path="/market-research" element={
-            <ProtectedRoute>
-              <MarketResearch />
-            </ProtectedRoute>
-          } />
-          
-          <Route path="/influencer-outreach" element={
-            <ProtectedRoute>
-              <InfluencerOutreach />
-            </ProtectedRoute>
-          } />
-          
-          <Route path="/generate-image" element={
-            <ProtectedRoute>
-              <GenerateImage />
-            </ProtectedRoute>
-          } />
-          <Route path="/video-generator" element={
-            <ProtectedRoute>
-              <VideoGenerator />
-            </ProtectedRoute>
-          } />
-        </Routes>
-      </Router>
+      <CampaignProvider>
+        <Router>
+          <Toaster 
+            position="top-right"
+            toastOptions={{
+              duration: 3000,
+              style: {
+                background: '#1a1a1a',
+                color: '#fff',
+              },
+            }}
+          />
+          <Routes>
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+            
+            <Route path="/dashboard" element={
+              <ProtectedRoute>
+                <Dashboard />
+              </ProtectedRoute>
+            } />
+            
+            <Route path="/templates" element={
+              <ProtectedRoute>
+                <Templates />
+              </ProtectedRoute>
+            } />
+            
+            <Route path="/generate" element={
+              <ProtectedRoute>
+                <CampaignGenerator />
+              </ProtectedRoute>
+            } />
+            
+            <Route path="/generate/:templateId" element={
+              <ProtectedRoute>
+                <ContentGenerator />
+              </ProtectedRoute>
+            } />
+            
+            <Route path="/brand-voice" element={
+              <ProtectedRoute>
+                <BrandVoice />
+              </ProtectedRoute>
+            } />
+            
+            <Route path="/history" element={
+              <ProtectedRoute>
+                <History />
+              </ProtectedRoute>
+            } />
+            
+            <Route path="/sponsorship" element={
+              <ProtectedRoute>
+                <EventsSponsorship />
+              </ProtectedRoute>
+            } />
+            
+            <Route path="/market-research" element={
+              <ProtectedRoute>
+                <MarketResearch />
+              </ProtectedRoute>
+            } />
+            
+            <Route path="/influencer-outreach" element={
+              <ProtectedRoute>
+                <InfluencerOutreach />
+              </ProtectedRoute>
+            } />
+            
+            <Route path="/generate-image" element={
+              <ProtectedRoute>
+                <GenerateImage />
+              </ProtectedRoute>
+            } />
+            <Route path="/video-generator" element={
+              <ProtectedRoute>
+                <VideoGenerator />
+              </ProtectedRoute>
+            } />
+          </Routes>
+        </Router>
+      </CampaignProvider>
     </AuthProvider>
   )
 }
