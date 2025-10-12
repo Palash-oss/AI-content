@@ -1,87 +1,111 @@
-import axios from 'axios';
-import { auth } from '../config/firebase';
+import axios from 'axios'
+import { auth } from '../config/firebase'
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 
+// Create axios instance with default config
 const api = axios.create({
-  baseURL: API_URL,
+  baseURL: API_BASE_URL,
   headers: {
     'Content-Type': 'application/json',
   },
-});
+})
 
-// Add Firebase auth token to requests
+// Add auth token to requests
 api.interceptors.request.use(async (config) => {
-  const user = auth.currentUser;
-  if (user) {
-    const token = await user.getIdToken();
-    config.headers.Authorization = `Bearer ${token}`;
+  try {
+    // Get Firebase ID token
+    const user = auth.currentUser
+    if (user) {
+      const token = await user.getIdToken()
+      config.headers.Authorization = `Bearer ${token}`
+    }
+  } catch (error) {
+    console.error('Error getting Firebase token:', error)
   }
-  return config;
-});
+  return config
+})
 
-// Handle response errors
+// Add response interceptor to handle auth errors
 api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401 || error.response?.status === 403) {
-      console.error('Authentication error:', error.response?.data);
+      // Token might be expired or invalid
+      console.error('Authentication failed. Please log in again.')
+      // Firebase will handle the redirect via AuthContext
+      auth.signOut()
     }
-    return Promise.reject(error);
+    return Promise.reject(error)
   }
-);
+)
 
-export default api;
+// Auth API
+export const authAPI = {
+  getProfile: () => api.get('/api/auth/me'),
+  verifyToken: () => api.get('/api/auth/verify'),
+}
 
-// API endpoints
+// Content API
 export const contentAPI = {
   generate: (data) => api.post('/api/content/generate', data),
   getHistory: () => api.get('/api/content/history'),
-  delete: (id) => api.delete(`/api/content/history/${id}`),
-};
+  getById: (id) => api.get(`/api/content/${id}`),
+  delete: (id) => api.delete(`/api/content/${id}`),
+}
 
+// Templates API
 export const templatesAPI = {
   getAll: () => api.get('/api/templates'),
   getById: (id) => api.get(`/api/templates/${id}`),
-};
+}
 
-export const brandAPI = {
-  save: (data) => api.post('/api/brand', data),
-  get: () => api.get('/api/brand'),
-};
+// Brand Voice API
+export const brandVoiceAPI = {
+  get: () => api.get('/api/brand-voice'),
+  create: (data) => api.post('/api/brand-voice', data),
+  update: (data) => api.put('/api/brand-voice', data),
+}
 
-export const trendingSongsAPI = {
-  getAll: (limit = 50) => api.get(`/api/trending-songs?limit=${limit}`),
-  getById: (id) => api.get(`/api/trending-songs/${id}`),
-  search: (query = '', limit = 50) => api.get(`/api/trending-songs/search?query=${encodeURIComponent(query)}&limit=${limit}`),
-  getAllGenres: () => api.get('/api/trending-songs/genres'),
-  getByGenre: (genre, limit = 30) => api.get(`/api/trending-songs/genre/${encodeURIComponent(genre)}?limit=${limit}`),
-  getRecommendations: (songIds, limit = 10) => api.post('/api/trending-songs/recommendations', songIds, { params: { limit } }),
-};
+// Campaigns API
+export const campaignsAPI = {
+  generate: (data) => api.post('/api/campaigns/generate', data),
+  getAll: () => api.get('/api/campaigns'),
+  getById: (id) => api.get(`/api/campaigns/${id}`),
+  delete: (id) => api.delete(`/api/campaigns/${id}`),
+}
 
+// Image Generation API
+export const imageAPI = {
+  generate: (data) => api.post('/api/images/generate', data),
+  getHistory: () => api.get('/api/images/history'),
+  getById: (id) => api.get(`/api/images/${id}`),
+  delete: (id) => api.delete(`/api/images/${id}`),
+}
+
+// Market Research API
+export const marketResearchAPI = {
+  analyze: (data) => api.post('/api/market-research/analyze', data),
+  getHistory: () => api.get('/api/market-research/history'),
+}
+
+// Influencer Outreach API
+export const influencerAPI = {
+  search: (data) => api.post('/api/influencer/search', data),
+  generate: (data) => api.post('/api/influencer/generate', data),
+  getHistory: () => api.get('/api/influencer/history'),
+}
+
+// Sponsorship API (alias for events/sponsorship)
 export const sponsorshipAPI = {
-  // Events
-  getEvents: (params = {}) => api.get('/api/sponsorship/events', { params }),
-  searchEvents: (query) => api.get(`/api/sponsorship/events/search?query=${encodeURIComponent(query)}`),
-  getEvent: (id) => api.get(`/api/sponsorship/events/${id}`),
-  getEventCities: () => api.get('/api/sponsorship/events/cities'),
-  getEventCategories: () => api.get('/api/sponsorship/events/categories'),
-  getUpcomingEvents: (days = 90) => api.get(`/api/sponsorship/events/upcoming?days=${days}`),
-  getPremierEvents: () => api.get('/api/sponsorship/events/premier'),
-  
-  // Influencers (was Athletes)
-  getInfluencers: (params = {}) => api.get('/api/sponsorship/influencers', { params }),
-  searchInfluencers: (query) => api.get(`/api/sponsorship/influencers/search?query=${encodeURIComponent(query)}`),
-  getInfluencer: (id) => api.get(`/api/sponsorship/influencers/${id}`),
-  getInfluencerCities: () => api.get('/api/sponsorship/influencers/cities'),
-  getInfluencerCategories: () => api.get('/api/sponsorship/influencers/categories'),
-  getEliteInfluencers: () => api.get('/api/sponsorship/influencers/elite'),
-  
-  // Backwards compatibility (will be removed)
-  getAthletes: (params = {}) => api.get('/api/sponsorship/influencers', { params }),
-  searchAthletes: (query) => api.get(`/api/sponsorship/influencers/search?query=${encodeURIComponent(query)}`),
-  getAthlete: (id) => api.get(`/api/sponsorship/influencers/${id}`),
-  getAthleteCities: () => api.get('/api/sponsorship/influencers/cities'),
-  getAthleteSports: () => api.get('/api/sponsorship/influencers/categories'),
-  getEliteAthletes: () => api.get('/api/sponsorship/influencers/elite'),
-};
+  analyze: (data) => api.post('/api/sponsorship/analyze', data),
+  getHistory: () => api.get('/api/sponsorship/history'),
+}
+
+// Video Generator API
+export const videoGeneratorAPI = {
+  generate: (data) => api.post('/api/video-generator/generate-video', data),
+  getById: (id) => api.get(`/api/video-generator/${id}`),
+}
+
+export default api

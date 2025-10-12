@@ -16,7 +16,7 @@ import GenerateImage from './pages/GenerateImage'
 import EventsSponsorship from './pages/EventsSponsorship'
 import MarketResearch from './pages/MarketResearch'
 import InfluencerOutreach from './pages/InfluencerOutreach'
-import GenerateImage from './pages/GenerateImage'
+import VideoGenerator from './pages/VideoGenerator'
 
 // Protected Route Component
 const ProtectedRoute = ({ children }) => {
@@ -37,7 +37,16 @@ function App() {
   return (
     <AuthProvider>
       <Router>
-        <Toaster position="top-right" />
+        <Toaster 
+          position="top-right"
+          toastOptions={{
+            duration: 3000,
+            style: {
+              background: '#1a1a1a',
+              color: '#fff',
+            },
+          }}
+        />
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<Login />} />
@@ -94,9 +103,17 @@ function App() {
           <Route path="/influencer-outreach" element={
             <ProtectedRoute>
               <InfluencerOutreach />
+            </ProtectedRoute>
+          } />
+          
           <Route path="/generate-image" element={
             <ProtectedRoute>
               <GenerateImage />
+            </ProtectedRoute>
+          } />
+          <Route path="/video-generator" element={
+            <ProtectedRoute>
+              <VideoGenerator />
             </ProtectedRoute>
           } />
         </Routes>

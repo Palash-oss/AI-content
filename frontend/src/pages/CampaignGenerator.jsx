@@ -1,13 +1,14 @@
 import { useState, useEffect, useRef } from 'react'
+import { useNavigate } from 'react-router-dom'
 import DashboardLayout from '../components/DashboardLayout'
 import { motion } from 'framer-motion'
 import { Sparkles, Copy, Download, Workflow, ZoomIn, ZoomOut, Save, Image as ImageIcon, RefreshCw } from 'lucide-react'
 import toast from 'react-hot-toast'
-import api from '../services/api'
+import { campaignsAPI } from '../services/api';
 import mermaid from 'mermaid'
 import MarkdownRenderer from '../components/MarkdownRenderer'
 
-// Initialize Mermaid with better styling
+// Initialize Mermaid with better styling and LARGER node dimensions
 mermaid.initialize({
   startOnLoad: false,
   theme: 'base',
@@ -18,7 +19,8 @@ mermaid.initialize({
     lineColor: '#94a3b8',
     secondaryColor: '#f1f5f9',
     tertiaryColor: '#e2e8f0',
-    fontSize: '16px'
+    fontSize: '16px', // Increased from default
+    fontFamily: 'Inter, system-ui, sans-serif'
   },
   securityLevel: 'loose',
   fontFamily: 'Inter, system-ui, sans-serif',
@@ -26,13 +28,15 @@ mermaid.initialize({
     htmlLabels: true,
     curve: 'basis',
     padding: 30,
-    nodeSpacing: 100,
-    rankSpacing: 120,
-    diagramPadding: 40
+    nodeSpacing: 100, // Space between nodes horizontally
+    rankSpacing: 100, // Space between rows
+    diagramPadding: 40,
+    width: '100%'
   }
 })
 
 const CampaignGenerator = () => {
+  const navigate = useNavigate()
   const [loading, setLoading] = useState(false)
   const [visualsLoading, setVisualsLoading] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -110,16 +114,23 @@ const CampaignGenerator = () => {
     }
   }, [campaignData])
 
-  // Apply zoom to SVG
+  // Apply zoom to SVG - UPDATED for better sizing
   useEffect(() => {
-    if (mermaidRef.current) {
-      const svgElement = mermaidRef.current.querySelector('svg')
-      if (svgElement) {
-        svgElement.style.transform = `scale(${zoomLevel})`
-        svgElement.style.transformOrigin = 'top left'
+    if (mermaidRef.current && campaignData) {
+      const svg = mermaidRef.current.querySelector('svg')
+      if (svg) {
+        svg.style.transform = `scale(${zoomLevel})`
+        svg.style.transformOrigin = 'center center'
+        svg.style.transition = 'transform 0.3s ease'
+        svg.style.width = '100%'
+        svg.style.height = 'auto'
+        
+        // Set minimum dimensions for the SVG
+        svg.setAttribute('width', '1400')
+        svg.setAttribute('height', '600')
       }
     }
-  }, [zoomLevel])
+  }, [zoomLevel, campaignData])
 
   const handleGenerate = async (e) => {
     e.preventDefault()
@@ -132,7 +143,9 @@ const CampaignGenerator = () => {
     setLoading(true)
     setIsSaved(false)
     try {
-      const response = await api.post('/api/campaigns/generate', { prompt })
+      const response = await campaignsAPI.generate({
+        prompt
+      });
       setCampaignData(response.data)
       toast.success('Campaign generated successfully!')
       setZoomLevel(0.8)
@@ -143,38 +156,6 @@ const CampaignGenerator = () => {
     } finally {
       setLoading(false)
     }
-  }
-
-  const handleGenerateVisuals = async () => {
-    if (!campaignData) {
-      toast.error('Generate campaign first')
-      return
-    }
-
-    setVisualsLoading(true)
-    try {
-      const response = await api.post('/api/images/generate-campaign-visuals', {
-        campaign_brief: prompt,
-        campaign_name: campaignData.campaign_name,
-        brand_tone: 'professional',
-        target_audience: 'general audience',
-        num_images: 9,
-        aspect_ratio: '1:1'
-      })
-      
-      setVisualAssets(response.data)
-      toast.success(`Generated ${response.data.total_images} visual assets!`)
-    } catch (error) {
-      console.error('Visual generation error:', error)
-      toast.error('Failed to generate visual assets')
-    } finally {
-      setVisualsLoading(false)
-    }
-  }
-
-  const handleRegenerateAsset = async (assetType, index) => {
-    toast.info('Regenerating asset...')
-    // Implement regeneration logic
   }
 
   const handleSave = async () => {
@@ -192,7 +173,8 @@ const CampaignGenerator = () => {
     try {
       // The campaign is already saved in the backend when generated
       // This is just for manual re-save if needed
-      await api.post('/api/campaigns/generate', { prompt })
+      // FIX: Use the imported 'campaignsAPI' for consistency
+      await campaignsAPI.generate({ prompt })
       setIsSaved(true)
       toast.success('Campaign saved to history!')
     } catch (error) {
@@ -248,7 +230,44 @@ ${campaignData.metrics}
   }
 
   const handleResetZoom = () => {
-    setZoomLevel(0.8)
+    setZoomLevel(1) // Reset to 100%
+  }
+
+  const handleGenerateVisuals = () => {
+    if (!campaignData) {
+      toast.error('Generate a campaign first')
+      return
+    }
+
+    // Create a more detailed visual prompt from campaign data
+    const visualPrompt = `Create professional marketing visuals for "${campaignData.campaign_name}".
+
+Campaign Overview: ${campaignData.overview.substring(0, 300)}
+
+Visual Requirements:
+- Style: Modern, professional, and brand-focused
+- Mood: Engaging and aligned with the campaign goals
+- Target Audience: ${prompt.includes('targeting') ? prompt.split('targeting')[1].split(/[,.]|\n/)[0] : 'General audience'}
+- Color Palette: Professional and eye-catching
+- Format: High-quality marketing asset suitable for digital campaigns
+
+Include elements that represent: innovation, engagement, and success.`
+
+    console.log('Navigating with prompt:', visualPrompt) // Debug log
+
+    // Navigate with campaign data
+    navigate('/generate-image', {
+      state: {
+        fromCampaign: true,
+        campaignName: campaignData.campaign_name,
+        campaignOverview: campaignData.overview,
+        originalPrompt: prompt,
+        suggestedPrompt: visualPrompt
+      }
+    })
+    
+    // Show a toast to confirm navigation
+    toast.success('Redirecting to image generator...')
   }
 
   return (
@@ -385,20 +404,10 @@ ${campaignData.metrics}
             <div className="flex justify-between items-center">
               <button
                 onClick={handleGenerateVisuals}
-                disabled={visualsLoading}
-                className="inline-flex items-center px-6 py-3 text-sm font-medium bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-lg transition-all shadow-lg disabled:opacity-50"
+                className="inline-flex items-center px-6 py-3 text-sm font-medium bg-primary-900 hover:bg-primary-800 text-white rounded-lg transition-colors shadow-sm"
               >
-                {visualsLoading ? (
-                  <>
-                    <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2"></div>
-                    Generating Visuals...
-                  </>
-                ) : (
-                  <>
-                    <ImageIcon className="w-4 h-4 mr-2" />
-                    Generate Visual Assets
-                  </>
-                )}
+                <ImageIcon className="w-4 h-4 mr-2" />
+                Generate Visuals
               </button>
 
               <div className="flex gap-3">
@@ -414,108 +423,16 @@ ${campaignData.metrics}
                   <Save className="w-4 h-4 mr-2" />
                   {saving ? 'Saving...' : isSaved ? 'Saved ✓' : 'Save'}
                 </button>
-                <button onClick={() => handleCopy(JSON.stringify(campaignData, null, 2))} className="btn-secondary">
+                <button onClick={() => handleCopy(JSON.stringify(campaignData, null, 2))} className="inline-flex items-center px-6 py-3 text-sm font-medium bg-primary-50 hover:bg-primary-100 text-primary-900 rounded-lg transition-colors">
                   <Copy className="w-4 h-4 mr-2" />
                   Copy
                 </button>
-                <button onClick={handleDownload} className="btn-secondary">
+                <button onClick={handleDownload} className="inline-flex items-center px-6 py-3 text-sm font-medium bg-primary-50 hover:bg-primary-100 text-primary-900 rounded-lg transition-colors">
                   <Download className="w-4 h-4 mr-2" />
                   Download
                 </button>
               </div>
             </div>
-
-            {/* Visual Assets Section */}
-            {visualAssets && (
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="card p-8"
-              >
-                <h3 className="text-2xl font-semibold text-primary-900 mb-6">Visual Identity</h3>
-                
-                {/* Mood Board */}
-                <div className="mb-8">
-                  <h4 className="text-lg font-semibold text-primary-900 mb-4">Mood Board</h4>
-                  <div className="grid grid-cols-2 gap-4">
-                    {visualAssets.mood_board.map((asset, index) => (
-                      <div key={index} className="relative group">
-                        <div className="aspect-square bg-gradient-to-br from-purple-100 to-pink-100 rounded-lg flex items-center justify-center">
-                          <ImageIcon className="w-16 h-16 text-primary-400" />
-                        </div>
-                        <button
-                          onClick={() => handleRegenerateAsset('mood_board', index)}
-                          className="absolute top-2 right-2 p-2 bg-white rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity"
-                        >
-                          <RefreshCw className="w-4 h-4" />
-                        </button>
-                        <p className="text-xs text-primary-500 mt-2 line-clamp-2">{asset.prompt.substring(0, 100)}...</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Hero Images */}
-                <div className="mb-8">
-                  <h4 className="text-lg font-semibold text-primary-900 mb-4">Hero Images</h4>
-                  <div className="grid grid-cols-2 gap-4">
-                    {visualAssets.hero_images.map((asset, index) => (
-                      <div key={index} className="relative group">
-                        <div className="aspect-video bg-gradient-to-br from-blue-100 to-indigo-100 rounded-lg flex items-center justify-center">
-                          <ImageIcon className="w-16 h-16 text-primary-400" />
-                        </div>
-                        <button
-                          onClick={() => handleRegenerateAsset('hero', index)}
-                          className="absolute top-2 right-2 p-2 bg-white rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity"
-                        >
-                          <RefreshCw className="w-4 h-4" />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Social Assets */}
-                <div className="mb-8">
-                  <h4 className="text-lg font-semibold text-primary-900 mb-4">Social Media Posts</h4>
-                  <div className="grid grid-cols-3 gap-4">
-                    {visualAssets.social_assets.map((asset, index) => (
-                      <div key={index} className="relative group">
-                        <div className="aspect-square bg-gradient-to-br from-green-100 to-teal-100 rounded-lg flex items-center justify-center">
-                          <ImageIcon className="w-12 h-12 text-primary-400" />
-                        </div>
-                        <button
-                          onClick={() => handleRegenerateAsset('social', index)}
-                          className="absolute top-2 right-2 p-2 bg-white rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity"
-                        >
-                          <RefreshCw className="w-4 h-4" />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Story Assets */}
-                <div>
-                  <h4 className="text-lg font-semibold text-primary-900 mb-4">Story Format</h4>
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    {visualAssets.story_assets.map((asset, index) => (
-                      <div key={index} className="relative group">
-                        <div className="aspect-[9/16] bg-gradient-to-br from-orange-100 to-red-100 rounded-lg flex items-center justify-center">
-                          <ImageIcon className="w-10 h-10 text-primary-400" />
-                        </div>
-                        <button
-                          onClick={() => handleRegenerateAsset('story', index)}
-                          className="absolute top-2 right-2 p-2 bg-white rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity"
-                        >
-                          <RefreshCw className="w-4 h-4" />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </motion.div>
-            )}
 
             {/* Campaign Overview - Hero Section */}
             <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary-900 via-primary-800 to-primary-900 p-12 text-white shadow-xl">
@@ -530,58 +447,50 @@ ${campaignData.metrics}
               </div>
             </div>
 
-            {/* Campaign Flow Diagram - Full Width with Zoom Controls */}
-            {campaignData.flowchart && (
-              <div className="card p-12">
-                <div className="flex items-center justify-between mb-8">
-                  <h3 className="text-3xl font-semibold text-primary-900">Campaign Flow</h3>
-                  <div className="flex items-center gap-3">
-                    <span className="text-sm text-primary-600">
-                      Zoom: {Math.round(zoomLevel * 100)}%
-                    </span>
-                    <div className="flex gap-2">
-                      <button
-                        onClick={handleZoomOut}
-                        className="p-2 bg-primary-50 hover:bg-primary-100 rounded-lg transition-colors"
-                        title="Zoom Out"
-                      >
-                        <ZoomOut className="w-4 h-4 text-primary-900" />
-                      </button>
-                      <button
-                        onClick={handleResetZoom}
-                        className="px-3 py-2 bg-primary-50 hover:bg-primary-100 rounded-lg transition-colors text-xs font-medium text-primary-900"
-                      >
-                        Reset
-                      </button>
-                      <button
-                        onClick={handleZoomIn}
-                        className="p-2 bg-primary-50 hover:bg-primary-100 rounded-lg transition-colors"
-                        title="Zoom In"
-                      >
-                        <ZoomIn className="w-4 h-4 text-primary-900" />
-                      </button>
-                    </div>
-                  </div>
+            {/* Campaign Flow Diagram - UPDATED with better sizing */}
+            <div className="card">
+              <div className="flex justify-between items-center mb-6">
+                <h2 className="text-xl font-semibold text-primary-900">Campaign Flow</h2>
+                <div className="flex gap-2">
+                  <button
+                    onClick={handleZoomOut}
+                    className="inline-flex items-center px-3 py-2 text-sm font-medium bg-primary-50 hover:bg-primary-100 text-primary-900 rounded-lg transition-colors"
+                  >
+                    <ZoomOut className="w-4 h-4" />
+                  </button>
+                  <button
+                    onClick={handleResetZoom}
+                    className="px-4 py-2 text-sm font-medium bg-primary-50 hover:bg-primary-100 text-primary-900 rounded-lg transition-colors"
+                  >
+                    Zoom: {Math.round(zoomLevel * 100)}%
+                  </button>
+                  <button
+                    onClick={handleZoomIn}
+                    className="inline-flex items-center px-3 py-2 text-sm font-medium bg-primary-50 hover:bg-primary-100 text-primary-900 rounded-lg transition-colors"
+                  >
+                    <ZoomIn className="w-4 h-4" />
+                  </button>
                 </div>
-                <div 
-                  ref={containerRef}
-                  className="bg-gradient-to-br from-primary-50/50 to-primary-100/30 rounded-xl p-10 overflow-auto border border-primary-100"
-                  style={{ maxHeight: '600px' }}
-                >
-                  <div 
-                    ref={mermaidRef}
-                    className="inline-block min-w-full"
-                    style={{ 
-                      transition: 'transform 0.2s ease-in-out',
-                      minHeight: '400px'
-                    }}
-                  />
-                </div>
-                <p className="text-xs text-primary-500 mt-4 text-center">
-                  Use zoom controls to adjust diagram size • Scroll to pan
-                </p>
               </div>
-            )}
+              
+              {/* UPDATED: Balanced container size */}
+              <div 
+                ref={containerRef}
+                className="relative w-full bg-white rounded-lg border-2 border-primary-100 overflow-auto"
+                style={{ 
+                  height: '500px' // Fixed reasonable height
+                }}
+              >
+                <div 
+                  ref={mermaidRef} 
+                  className="mermaid p-8 w-full h-full flex items-center justify-center"
+                />
+                
+                <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 text-xs text-primary-400 bg-white px-4 py-2 rounded-full border border-primary-100 shadow-sm">
+                  Use zoom controls to adjust diagram size • Scroll to pan
+                </div>
+              </div>
+            </div>
 
             {/* Content Grid - 2 Columns with better spacing */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">

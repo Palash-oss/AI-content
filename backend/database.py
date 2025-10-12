@@ -48,3 +48,28 @@ async def close_mongo_connection():
     if client:
         client.close()
         print("👋 MongoDB connection closed")
+
+def get_database():
+    """Get the database instance"""
+    global db
+    return db
+
+def get_content_collection():
+    """Get the content collection"""
+    global content_collection
+    return content_collection
+
+def get_users_collection():
+    """Get the users collection"""
+    global users_collection
+    return users_collection
+
+def get_templates_collection():
+    """Get the templates collection"""
+    global templates_collection
+    return templates_collection
+
+def get_brand_collection():
+    """Get the brand voices collection"""
+    global brand_collection
+    return brand_collection

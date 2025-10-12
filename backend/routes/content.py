@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel
 from typing import Optional
 from utils.auth import get_current_user
-from database import content_collection, db
+from database import get_content_collection, db
 from bson import ObjectId
 import google.generativeai as genai
 import os
@@ -586,7 +586,15 @@ async def generate_content_endpoint(
             "created_at": datetime.utcnow()
         }
         
-        result = await content_collection.insert_one(content_doc)
+        content_col = get_content_collection()
+        if content_col is None:
+            print("❌ Database collection not initialized")
+            raise HTTPException(
+                status_code=503,
+                detail="Database not available. Please restart the backend server."
+            )
+        
+        result = await content_col.insert_one(content_doc)
         print(f"💾 Content saved to MongoDB with ID: {result.inserted_id}")
         
         return ContentResponse(
@@ -613,7 +621,16 @@ async def get_history(
         print(f"\n{'='*60}")
         print(f"📜 Fetching history for user: {current_user['email']}")
         
-        cursor = content_collection.find(
+        content_col = get_content_collection()
+        if content_col is None:
+            print("❌ Database collection not initialized")
+            raise HTTPException(
+                status_code=503,
+                detail="Database not available. Please restart the backend server."
+            )
+        
+        # Now safe to use content_col
+        cursor = content_col.find(
             {"user_id": current_user["uid"]}
         ).sort("created_at", -1)
         
@@ -658,7 +675,7 @@ async def delete_content(
             print(f"❌ Invalid ObjectId format: {content_id}")
             raise HTTPException(status_code=400, detail="Invalid content ID format")
         
-        result = await content_collection.delete_one({
+        result = await get_content_collection().delete_one({
             "_id": ObjectId(content_id),
             "user_id": current_user["uid"]
         })

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import toast from 'react-hot-toast'
+import { auth } from '../config/firebase'
 import DashboardLayout from '../components/DashboardLayout'
 import { 
   TrendingUp, 
@@ -43,9 +44,10 @@ const MarketResearch = () => {
   const loadDashboardData = async () => {
     setLoading(true)
     try {
+      const token = await auth.currentUser?.getIdToken()
       const response = await fetch(`${import.meta.env.VITE_API_URL}/api/market-research/dashboard`, {
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${token}`
         }
       })
       
@@ -68,9 +70,10 @@ const MarketResearch = () => {
   const loadTrendingTopics = async () => {
     setLoading(true)
     try {
+      const token = await auth.currentUser?.getIdToken()
       const response = await fetch(`${import.meta.env.VITE_API_URL}/api/market-research/trending-topics`, {
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${token}`
         }
       })
       
@@ -97,11 +100,12 @@ const MarketResearch = () => {
 
     setLoading(true)
     try {
+      const token = await auth.currentUser?.getIdToken()
       const response = await fetch(`${import.meta.env.VITE_API_URL}/api/market-research/web-scraping`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({
           search_query: searchQuery,

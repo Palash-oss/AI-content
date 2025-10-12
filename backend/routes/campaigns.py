@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel
 from utils.auth import get_current_user
-from database import content_collection
+from database import get_content_collection
 import google.generativeai as genai
 import os
 from datetime import datetime
@@ -286,6 +286,7 @@ graph LR
         print(f"   Has Flowchart: {bool(campaign_doc['flowchart'])}")
         print(f"   Keys: {list(campaign_doc.keys())}")
         
+        content_collection = get_content_collection()
         result = await content_collection.insert_one(campaign_doc)
         print(f"✅ Campaign saved with ID: {result.inserted_id}")
         

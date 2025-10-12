@@ -1,12 +1,9 @@
-fastapi==0.109.0
-uvicorn[standard]==0.27.0
-python-jose[cryptography]==3.3.0
-bcrypt==4.0.1
-python-multipart==0.0.6
-python-dotenv==1.0.0
-google-generativeai==0.8.0
-pydantic==2.5.3
-pydantic-settings==2.1.0
+fastapi>=0.115.0
+google-genai==1.43.0
+pydantic>=2.5.3
+uvicorn[standard]
+python-dotenv
+python-multipart
 slowapi==0.1.9
 email-validator==2.1.0
 
@@ -27,3 +24,7 @@ firebase-admin==6.5.0
 tenacity==9.1.2
 numpy==2.3.3
 stability-sdk
+
+# Video generation dependencies
+gtts
+requests

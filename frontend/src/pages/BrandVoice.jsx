@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { brandAPI } from '../services/api'
+import { brandVoiceAPI } from '../services/api'
 import DashboardLayout from '../components/DashboardLayout'
 import { motion } from 'framer-motion'
 import toast from 'react-hot-toast'
@@ -61,7 +61,7 @@ const BrandVoice = () => {
 
   const fetchBrandVoice = async () => {
     try {
-      const response = await brandAPI.getBrandVoice()
+      const response = await brandVoiceAPI.getBrandVoice()
       if (response.data.brandVoice) {
         setFormData(response.data.brandVoice)
         setIsSaved(true)
@@ -76,7 +76,7 @@ const BrandVoice = () => {
     e.preventDefault()
     try {
       setLoading(true)
-      await brandAPI.saveBrandVoice(formData)
+      await brandVoiceAPI.saveBrandVoice(formData)
       setIsSaved(true)
       toast.success('✅ Brand voice saved successfully!')
     } catch (error) {
