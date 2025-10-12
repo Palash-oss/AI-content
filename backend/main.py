@@ -1,19 +1,55 @@
+import os
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse, JSONResponse
-from database import connect_to_mongo, close_mongo_connection
-from pydantic import BaseModel
-import os
-import traceback
 from dotenv import load_dotenv
+import firebase_admin
+from firebase_admin import credentials
+import json
+from database import connect_to_mongo, close_mongo_connection, get_database
+from pymongo import MongoClient
+from pydantic import BaseModel
 import requests
 import io
 import base64
+import traceback
 
+# Load environment variables
 load_dotenv()
 
-from routes import auth, content, templates, brand, campaigns, market_research, trending_songs, posting_schedule, influencer_outreach, sponsorship, images
-from routes import video_generation
+# Import routes
+from routes import (
+    auth, 
+    content, 
+    templates, 
+    brand, 
+    campaigns, 
+    market_research, 
+    trending_songs, 
+    posting_schedule, 
+    influencer_outreach,
+    images,
+    video_generation
+)
+
+# Initialize Firebase Admin
+firebase_creds = {
+    "type": "service_account",
+    "project_id": os.getenv("FIREBASE_PROJECT_ID"),
+    "private_key_id": os.getenv("FIREBASE_PRIVATE_KEY_ID"),
+    "private_key": os.getenv("FIREBASE_PRIVATE_KEY").replace('\\n', '\n') if os.getenv("FIREBASE_PRIVATE_KEY") else None,
+    "client_email": os.getenv("FIREBASE_CLIENT_EMAIL"),
+    "client_id": os.getenv("FIREBASE_CLIENT_ID"),
+    "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+    "token_uri": "https://oauth2.googleapis.com/token",
+    "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
+    "client_x509_cert_url": os.getenv("FIREBASE_CERT_URL")
+}
+
+if not firebase_admin._apps:
+    cred = credentials.Certificate(firebase_creds)
+    firebase_admin.initialize_app(cred)
+    print(f"✅ Firebase Admin initialized for project: {os.getenv('FIREBASE_PROJECT_ID')}")
 
 # Initialize FastAPI app
 app = FastAPI(
@@ -25,7 +61,7 @@ app = FastAPI(
 # CORS Configuration
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://localhost:3000"],
+    allow_origins=[os.getenv("FRONTEND_URL", "http://localhost:3000")],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -73,13 +109,9 @@ app.include_router(campaigns.router, prefix="/api/campaigns", tags=["campaigns"]
 app.include_router(market_research.router, prefix="/api/market-research", tags=["market-research"])
 app.include_router(trending_songs.router, prefix="/api/trending-songs", tags=["trending-songs"])
 app.include_router(posting_schedule.router, prefix="/api/posting-schedule", tags=["posting-schedule"])
-app.include_router(influencer_outreach.router, prefix="/api/influencers", tags=["influencers"])
-app.include_router(sponsorship.router, prefix="/api/sponsorship", tags=["sponsorship"])
+app.include_router(influencer_outreach.router, tags=["influencers"])
 app.include_router(images.router, prefix="/api/images", tags=["images"])
 app.include_router(video_generation.router, prefix="/api/video-generator", tags=["video-generator"])
-from fastapi.staticfiles import StaticFiles
-os.makedirs("./temp", exist_ok=True)
-app.mount("/videos", StaticFiles(directory="./temp"), name="videos")
 
 class ImagePrompt(BaseModel):
     prompt: str

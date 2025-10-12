@@ -25,6 +25,7 @@ class VideoRequest(BaseModel):
     prompt: str
     duration: int = 30
     voice_language: str = "en"
+    voice_accent: str = "com"  # com (US), co.uk (UK), co.in (India), com.au (Australia)
     style: str = "professional"
 
 @router.post("/generate-video")
@@ -41,20 +42,26 @@ async def generate_video(request: VideoRequest, current_user: dict = Depends(get
         # Step 2: Download images from Unsplash
         image_paths = await download_images(script["scenes"], temp_dir)
 
-        # Step 3: Generate audio narration
-        audio_path = await generate_audio(script["scenes"], temp_dir, request.voice_language)
+        # Step 3: Generate audio narration with accent
+        audio_path = await generate_audio(script["scenes"], temp_dir, request.voice_language, request.voice_accent)
 
-        # Step 4: Generate subtitles
+        # Step 4: Get audio duration for better sync
+        audio_duration = get_audio_duration(audio_path)
+
+        # Step 5: Adjust scene durations to match audio
+        script["scenes"] = adjust_scene_durations(script["scenes"], audio_duration)
+
+        # Step 6: Generate subtitles
         subtitles_path = await generate_subtitles(script["scenes"], temp_dir)
 
-        # Step 5: Create video using FFmpeg with subtitles
+        # Step 7: Create video using FFmpeg with better synced subtitles
         temp_video_path = await create_video(image_paths, audio_path, subtitles_path, temp_dir, script["scenes"])
 
-        # Step 6: Move final video to videos directory
+        # Step 8: Move final video to videos directory
         final_video_path = VIDEOS_DIR / f"{video_id}.mp4"
         shutil.move(temp_video_path, final_video_path)
 
-        # Step 7: Clean up temporary files
+        # Step 9: Clean up temporary files
         shutil.rmtree(temp_dir)
 
         # Return response with all required fields
@@ -93,9 +100,9 @@ async def generate_script(prompt: str, duration: int, style: str):
     Style: {style}
 
     Generate a script with 4-6 scenes. For each scene, provide:
-    1. Narration text (what will be spoken)
+    1. Narration text (what will be spoken) - Keep it concise and punchy (max 12-15 words per scene)
     2. Image search query (for finding relevant images on Unsplash)
-    3. Duration in seconds
+    3. Duration in seconds (estimate based on narration length)
 
     Format your response as JSON with this structure:
     {{
@@ -109,9 +116,9 @@ async def generate_script(prompt: str, duration: int, style: str):
         ]
     }}
 
-    Make sure the total duration matches approximately {duration} seconds.
-    Keep narration clear, engaging, and suitable for {style} style.
-    Each narration should be concise and impactful.
+    IMPORTANT: Keep narrations SHORT (10-15 words max) for better pacing and audio sync.
+    Make the narration natural and conversational.
+    The total should be around {duration} seconds, but can adjust based on actual audio length.
     """
     response = model.generate_content(generation_prompt)
     response_text = response.text
@@ -148,15 +155,54 @@ async def download_images(scenes, work_dir):
             raise Exception(f"Failed to fetch image for scene {i}: {response.text}")
     return image_paths
 
-async def generate_audio(scenes, work_dir, language):
-    full_narration = " ".join([scene["narration"] for scene in scenes])
-    tts = gTTS(text=full_narration, lang=language, slow=False)
+async def generate_audio(scenes, work_dir, language, accent):
+    """Generate audio with specific accent/dialect"""
+    # Map accent codes to gTTS TLD (top-level domain)
+    accent_map = {
+        "com": "com",        # US English
+        "co.uk": "co.uk",    # UK English
+        "co.in": "co.in",    # Indian English
+        "com.au": "com.au",  # Australian English
+        "ca": "ca"           # Canadian English
+    }
+    
+    tld = accent_map.get(accent, "com")
+    
+    # Generate audio for each scene separately for better timing
+    full_narration = " ... ".join([scene["narration"] for scene in scenes])
+    
+    tts = gTTS(text=full_narration, lang=language, tld=tld, slow=False)
     audio_path = work_dir / "narration.mp3"
     tts.save(str(audio_path))
     return str(audio_path)
 
+def get_audio_duration(audio_path):
+    """Get the duration of an audio file using ffprobe"""
+    cmd = [
+        "ffprobe",
+        "-v", "error",
+        "-show_entries", "format=duration",
+        "-of", "default=noprint_wrappers=1:nokey=1",
+        audio_path
+    ]
+    result = subprocess.run(cmd, capture_output=True, text=True)
+    try:
+        return float(result.stdout.strip())
+    except:
+        return 30.0  # fallback
+
+def adjust_scene_durations(scenes, total_audio_duration):
+    """Adjust scene durations to match actual audio length"""
+    estimated_total = sum(scene["duration"] for scene in scenes)
+    scale_factor = total_audio_duration / estimated_total if estimated_total > 0 else 1.0
+    
+    for scene in scenes:
+        scene["duration"] = scene["duration"] * scale_factor
+    
+    return scenes
+
 async def generate_subtitles(scenes, work_dir):
-    """Generate SRT subtitles file"""
+    """Generate SRT subtitles file with better styling"""
     subtitles_path = work_dir / "subtitles.srt"
     
     with open(subtitles_path, "w", encoding="utf-8") as f:
@@ -199,18 +245,37 @@ async def create_video(image_paths, audio_path, subtitles_path, work_dir, scenes
     
     output_path = work_dir / "output.mp4"
     
-    # FFmpeg command to create video with burned-in subtitles
+    # Improved subtitle styling - smaller, cleaner, more professional
+    subtitle_style = (
+        "FontName=SF Pro Display,Arial,Helvetica"
+        ",FontSize=18"
+        ",PrimaryColour=&HFFFFFF"
+        ",OutlineColour=&H000000"
+        ",BackColour=&H80000000"
+        ",BorderStyle=3"
+        ",Outline=1.5"
+        ",Shadow=0.5"
+        ",MarginV=30"
+        ",Alignment=2"
+        ",Bold=0"
+    )
+    
+    # FFmpeg command with better audio-video sync
     cmd = [
         "ffmpeg",
         "-f", "concat",
         "-safe", "0",
         "-i", str(concat_file.resolve()),
         "-i", str(Path(audio_path).resolve()),
-        "-vf", f"scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,subtitles={str(Path(subtitles_path).resolve())}:force_style='FontName=Arial,FontSize=24,PrimaryColour=&HFFFFFF,OutlineColour=&H000000,BackColour=&H80000000,BorderStyle=3,Outline=2,Shadow=1,MarginV=40'",
+        "-vf", f"scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,subtitles={str(Path(subtitles_path).resolve())}:force_style='{subtitle_style}'",
         "-c:v", "libx264",
+        "-preset", "medium",
+        "-crf", "23",
         "-c:a", "aac",
-        "-shortest",
+        "-b:a", "192k",
+        "-shortest",  # End video when shortest stream ends
         "-pix_fmt", "yuv420p",
+        "-movflags", "+faststart",  # Enable streaming
         "-y",
         str(output_path)
     ]

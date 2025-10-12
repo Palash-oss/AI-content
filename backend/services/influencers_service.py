@@ -3,6 +3,143 @@ Influencers Discovery Service
 Provides influencer data for brand partnerships and sponsorships
 """
 from typing import List, Dict, Any, Optional
+import os
+from groq import Groq
+import json
+import re
+
+client = Groq(api_key=os.getenv("GROQ_API_KEY"))
+
+async def search_influencers(city: str, niche: str, platform: str = "Instagram"):
+    """
+    Use Groq to search for real influencers in a specific city and niche
+    """
+    try:
+        prompt = f"""You are a market research assistant. Find 8-10 REAL influencers, content creators, or local personalities in {city} who focus on {niche}.
+
+For each influencer, provide:
+- name: Their real full name
+- handle: Their actual social media handle (without @)
+- platform: The platform they're most active on (Instagram, TikTok, YouTube, etc.)
+- followers: Estimated follower count (e.g., "50K", "100K", "1M")
+- engagement_rate: Estimated engagement rate (e.g., "3.5%", "5.2%")
+- niche: Their specific content focus
+- location: {city} or nearby area
+- bio: Brief description of their content and audience
+- email: Professional contact email if publicly available (or use format: contact@[handle].com)
+- verified: true or false
+- instagram_url: Instagram profile URL (https://instagram.com/[handle])
+- tiktok_url: TikTok profile URL (https://tiktok.com/@[handle]) if they have one
+- youtube_url: YouTube channel URL if they have one
+- twitter_url: Twitter/X profile URL if they have one
+
+Focus on finding influencers who:
+1. Are actually based in or frequently create content about {city}
+2. Have an active presence in the {niche} space
+3. Have between 10K-500K followers (micro to mid-tier influencers)
+4. Post regularly and have good engagement
+
+Return ONLY a JSON array with no additional text, formatted like this:
+[
+  {{
+    "name": "John Smith",
+    "handle": "johnsmith",
+    "platform": "Instagram",
+    "followers": "85K",
+    "engagement_rate": "4.2%",
+    "niche": "{niche}",
+    "location": "{city}",
+    "bio": "Fitness coach and nutrition expert helping locals achieve their health goals",
+    "email": "contact@johnsmith.com",
+    "verified": false,
+    "instagram_url": "https://instagram.com/johnsmith",
+    "tiktok_url": "https://tiktok.com/@johnsmith",
+    "youtube_url": "",
+    "twitter_url": "https://twitter.com/johnsmith"
+  }}
+]"""
+
+        completion = client.chat.completions.create(
+            model="llama-3.3-70b-versatile",
+            messages=[
+                {
+                    "role": "system",
+                    "content": "You are a market research expert who finds real influencers and content creators. Always return valid JSON arrays only."
+                },
+                {
+                    "role": "user",
+                    "content": prompt
+                }
+            ],
+            temperature=0.7,
+            max_tokens=2500
+        )
+
+        response_text = completion.choices[0].message.content.strip()
+        
+        # Extract JSON from response
+        json_match = re.search(r'\[[\s\S]*\]', response_text)
+        if json_match:
+            influencers_data = json.loads(json_match.group())
+        else:
+            influencers_data = json.loads(response_text)
+
+        return influencers_data
+
+    except Exception as e:
+        print(f"Error searching influencers: {str(e)}")
+        return []
+
+
+async def generate_outreach_message(influencer: dict, brand_name: str, campaign_details: str):
+    """
+    Generate a personalized outreach message using Groq
+    """
+    try:
+        prompt = f"""Write a personalized, professional outreach message for a brand collaboration.
+
+Brand: {brand_name}
+Campaign: {campaign_details}
+
+Influencer Details:
+- Name: {influencer['name']}
+- Handle: @{influencer['handle']}
+- Platform: {influencer['platform']}
+- Niche: {influencer['niche']}
+- Location: {influencer['location']}
+- Bio: {influencer['bio']}
+
+Write a warm, authentic message that:
+1. Addresses them by name
+2. Shows you're familiar with their content
+3. Explains why they're a good fit
+4. Briefly describes the collaboration opportunity
+5. Invites them to discuss further
+6. Keeps it under 150 words
+
+Return ONLY the message text, no subject line or additional formatting."""
+
+        completion = client.chat.completions.create(
+            model="llama-3.3-70b-versatile",
+            messages=[
+                {
+                    "role": "system",
+                    "content": "You are an expert at writing personalized influencer outreach messages that get responses."
+                },
+                {
+                    "role": "user",
+                    "content": prompt
+                }
+            ],
+            temperature=0.8,
+            max_tokens=500
+        )
+
+        return completion.choices[0].message.content.strip()
+
+    except Exception as e:
+        print(f"Error generating outreach message: {str(e)}")
+        return f"Hi {influencer['name']},\n\nWe'd love to collaborate with you on our {brand_name} campaign. Interested in discussing?\n\nBest regards"
 
 class InfluencersService:
     def __init__(self):
@@ -503,6 +640,3 @@ class InfluencersService:
         """Get elite tier influencers"""
         elite = [i for i in self.influencers if i["tier"] == "Elite"]
         return elite[:limit]
-
-# Singleton instance
-influencers_service = InfluencersService()

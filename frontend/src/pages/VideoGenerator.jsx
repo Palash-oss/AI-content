@@ -2,12 +2,13 @@ import { useState } from 'react'
 import { toast } from 'react-hot-toast'
 import DashboardLayout from '../components/DashboardLayout'
 import { videoGeneratorAPI } from '../services/api'
-import { Film, Clock, Globe, Palette, Download, CheckCircle2, Circle } from 'lucide-react'
+import { Film, Clock, Globe, Palette, Download, CheckCircle2, Circle, Mic } from 'lucide-react'
 
 const VideoGenerator = () => {
   const [prompt, setPrompt] = useState('')
   const [duration, setDuration] = useState(30)
   const [voiceLanguage, setVoiceLanguage] = useState('en')
+  const [voiceAccent, setVoiceAccent] = useState('com')
   const [style, setStyle] = useState('professional')
   const [loading, setLoading] = useState(false)
   const [generatedVideo, setGeneratedVideo] = useState(null)
@@ -21,6 +22,14 @@ const VideoGenerator = () => {
     { label: 'Generating narration', duration: 6000 },
     { label: 'Assembling video', duration: 10000 },
     { label: 'Finalizing', duration: 3000 }
+  ]
+
+  const accentOptions = [
+    { value: 'com', label: 'US English' },
+    { value: 'co.uk', label: 'UK English' },
+    { value: 'co.in', label: 'Indian English' },
+    { value: 'com.au', label: 'Australian English' },
+    { value: 'ca', label: 'Canadian English' }
   ]
 
   const handleGenerate = async () => {
@@ -50,6 +59,7 @@ const VideoGenerator = () => {
         prompt,
         duration,
         voice_language: voiceLanguage,
+        voice_accent: voiceAccent,
         style
       })
 
@@ -156,6 +166,28 @@ const VideoGenerator = () => {
                     <option value="it">Italian</option>
                   </select>
                 </div>
+
+                {/* Voice Accent */}
+                {voiceLanguage === 'en' && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-3 flex items-center gap-2">
+                      <Mic className="w-4 h-4" />
+                      Voice Accent
+                    </label>
+                    <select
+                      value={voiceAccent}
+                      onChange={(e) => setVoiceAccent(e.target.value)}
+                      className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-gray-900 focus:border-transparent transition-all text-sm font-light appearance-none bg-white"
+                      disabled={loading}
+                    >
+                      {accentOptions.map(option => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
 
                 {/* Style */}
                 <div>
@@ -315,7 +347,7 @@ const VideoGenerator = () => {
                             </div>
                             <div className="flex-1 pt-1">
                               <p className="text-xs text-gray-500 mb-1">
-                                {scene.duration}s
+                                {scene.duration.toFixed(1)}s
                               </p>
                               <p className="text-sm text-gray-700 font-light leading-relaxed">
                                 {scene.narration}
