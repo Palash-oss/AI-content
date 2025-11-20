@@ -299,3 +299,5 @@ For issues or questions, please check the code comments or create an issue in yo
 
 **Built with ❤️ using React, Node.js, and OpenAI**
 
+#   A I - c o n t e n t  
+ 
